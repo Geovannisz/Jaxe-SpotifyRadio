@@ -36,6 +36,10 @@ try {
     Copy-Item -LiteralPath "$RepoRoot/tools/prepare-wktt-logo.mjs" -Destination "$engineDir/tools/prepare-wktt-logo.mjs"
     Copy-Item -LiteralPath "$RepoRoot/tools/reencode-chunk.mjs" -Destination "$engineDir/tools/reencode-chunk.mjs"
     Copy-Item -Path "$modsBuilt/*" -Destination "$engineDir/mods" -Force
+    $bundledViceHook = Join-Path $PSScriptRoot 'third-party/ViceHook.dll'
+    if (Test-Path -LiteralPath $bundledViceHook) {
+        Copy-Item -LiteralPath $bundledViceHook -Destination "$engineDir/mods/ViceHook.dll" -Force
+    }
 
     $include = (Resolve-Path -LiteralPath "$RepoRoot/src/spatial-radio").Path
     $buildResolved = (Resolve-Path -LiteralPath $build).Path

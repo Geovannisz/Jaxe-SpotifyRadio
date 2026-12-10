@@ -271,9 +271,14 @@ async function main() {
     console.log('@stage:checks');
 
     if (action === 'install' || action === 'update') {
+        if (!exists(mods)) fs.mkdirSync(mods, {recursive: true});
         const viceHook = path.join(mods, 'ViceHook.dll');
-        assert(exists(viceHook), 'ViceHook.dll was not found at: ' + viceHook +
-            '. Make sure Jaxe/LARP has ViceHook.dll in its mods folder.');
+        if (!exists(viceHook)) {
+            const modsSource = resolveModsSource();
+            const bundledViceHook = path.join(modsSource, 'ViceHook.dll');
+            assert(exists(bundledViceHook), 'ViceHook.dll was not found at: ' + viceHook);
+            fs.copyFileSync(bundledViceHook, viceHook);
+        }
     }
 
     if (action === 'update') {

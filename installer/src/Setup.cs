@@ -27,7 +27,7 @@ sealed class Engine : IDisposable
         "engine/audio-check.exe", "engine/audio-setup.mjs",
         "engine/assets/SpotifyRadio.rgb", "engine/mods/SpotifyRadio.ini",
         "engine/mods/SpotifyRadioMetadata.exe", "engine/mods/SpotifySpatialAudio.exe",
-        "engine/mods/zSpotifyRadioTrial.dll", "engine/tools/prepare-wktt-logo.mjs", "engine/tools/reencode-chunk.mjs"
+        "engine/mods/zSpotifyRadioTrial.dll", "engine/mods/ViceHook.dll", "engine/tools/prepare-wktt-logo.mjs", "engine/tools/reencode-chunk.mjs"
     };
     string directory;
 
@@ -383,8 +383,8 @@ sealed class Setup : Form
             language.Enabled = mixer.Enabled = !busy;
         game.Enabled = browseGame.Enabled = !busy && (layout == null || !layout.installed);
         bool ready = !busy && layout != null;
-        install.Enabled = ready && !layout.installed && layout.viceHook;
-        update.Enabled = ready && layout.installed && layout.viceHook;
+        install.Enabled = ready && !layout.installed;
+        update.Enabled = ready && layout.installed;
         uninstall.Enabled = confirm.Enabled = verify.Enabled = ready && layout.installed;
         setupAudio.Enabled = diagnose.Enabled = ready;
         foreach (var button in new[]{install, update}) {
@@ -398,12 +398,13 @@ sealed class Setup : Form
             state.ForeColor = Muted;
             return;
         }
-        state.ForeColor = layout.viceHook ? Green : Warning;
+        state.ForeColor = Green;
         var folder = Same(layout.mods, Path.Combine(layout.root, "bin", "mods")) ? Path.Combine("bin", "mods") : "mods";
         state.Text = folder + "   ·   " +
-            (layout.viceHook ? T("ViceHook found", "ViceHook detectado") : T("ViceHook missing", "Falta ViceHook")) +
-            "   ·   " + (layout.installed ? T("Spotify Radio installed", "Spotify Radio instalado")
-                                         : T("Spotify Radio absent", "Spotify Radio sin instalar"));
+            (layout.viceHook ? T("ViceHook found", "ViceHook detectado", "ViceHook encontrado")
+                             : T("ViceHook will be installed", "ViceHook se instalará automáticamente", "ViceHook será instalado")) +
+            "   ·   " + (layout.installed ? T("Spotify Radio installed", "Spotify Radio instalado", "Spotify Radio instalado")
+                                         : T("Spotify Radio absent", "Spotify Radio sin instalar", "Spotify Radio não instalado"));
     }
 
     static bool Same(string left, string right) { return String.Equals(left, right, StringComparison.OrdinalIgnoreCase); }
