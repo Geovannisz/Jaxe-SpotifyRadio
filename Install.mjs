@@ -48,7 +48,7 @@ function requireStopped() {
         '(Get-Process -ErrorAction Stop).ProcessName'], {encoding: 'utf8', windowsHide: true});
     assert(list.status === 0, 'Unable to check running programs.');
     const active = list.stdout.split(/\r?\n/).map(name => name.trim()).filter(name =>
-        /^(?:jaxe\S*|larp(?!gpufixer$)\S*|game_scarlett\S*|SpotifySpatialAudio|SpotifyRadioMetadata)$/i.test(name));
+        /^(?:jaxe(?!SpotifyRadioSetup$)|larp(?!gpufixer$)\S*|game_scarlett\S*|SpotifySpatialAudio|SpotifyRadioMetadata)$/i.test(name));
     assert(!active.length, 'Setup stopped before making changes. Close Jaxe/LARP and wait for the Spotify Radio helpers to exit. ' +
         'Keep Spotify desktop open for the audio command. Running: ' + [...new Set(active)].join(', ') + '.');
 }
