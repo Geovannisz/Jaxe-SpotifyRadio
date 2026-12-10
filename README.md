@@ -4,11 +4,15 @@ O Spotify Desktop toca pela estação **Spotify Radio**, no espaço da WKTT. A m
 
 **[Baixar JaxeSpotifyRadioSetup.exe — v1.3.0](https://github.com/Geovannisz/Jaxe-SpotifyRadio/releases/download/v1.3.0/JaxeSpotifyRadioSetup.exe)**
 
-## Requisitos
+## Compatibilidade e requisitos
 
-- Windows 11 x64, Jaxe funcional com mods habilitados e uma build do jogo reconhecida pelo mod. O instalador valida por SHA-256 os dois recursos que modifica. A correção de áudio foi verificada com Jaxe 2026.12.09.3.
-- Spotify Desktop tocando no próprio PC. No menu de dispositivos do Spotify, selecione **Este computador**.
-- Uma saída para ouvir o jogo e uma saída alternativa silenciosa para isolar o Spotify. A captura por processo usa WASAPI. O instalador inclui as dependências do mod, incluindo o runtime privado do Node.js. [Documentação do WASAPI](https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ne-audioclientactivationparams-audioclient_activation_type)
+A compatibilidade depende da build do jogo e da configuração de áudio do Windows. Ter Jaxe, GTA VI e Spotify instalados e dar play completa apenas parte da configuração.
+
+- **Windows e Jaxe.** A v1.3.0 foi testada no Windows 11 x64 com Jaxe 2026.12.09.3 e mods habilitados. O instalador confere por SHA-256 os dois recursos do jogo que modifica, e o plugin verifica assinaturas do executável antes de registrar a estação. Atualizações do jogo ou do Jaxe podem exigir uma versão compatível do mod.
+- **Spotify Desktop.** Abra o aplicativo no mesmo PC, escolha **Este computador** no menu de dispositivos e reproduza uma faixa. Spotify Web e reprodução transferida para outro dispositivo pelo Spotify Connect ficam fora da captura do mod, que usa WASAPI para ler o áudio do processo do Spotify Desktop. [Documentação do WASAPI](https://learn.microsoft.com/en-us/samples/microsoft/windows-classic-samples/applicationloopbackaudio-sample/)
+- **Duas saídas de áudio.** A saída principal toca o jogo e a rádio processada. A saída alternativa recebe o áudio direto do Spotify e precisa ficar inaudível para evitar que a música toque fora da estação ou em duplicidade. As duas saídas podem ser físicas ou virtuais.
+
+**Validação da v1.3.0.** A música tocou dentro do veículo com VB-CABLE como saída alternativa, Voicemeeter como saída principal e o Spotify em 10% de volume. Esse valor descreve o teste. Em outro PC, o nível detectável depende do volume do Spotify, da faixa e do mixer. O instalador inclui o runtime do Node.js e os binários do mod. Cabos virtuais e seus drivers são instalados separadamente.
 
 ## Instalar ou atualizar
 
@@ -19,13 +23,15 @@ O Spotify Desktop toca pela estação **Spotify Radio**, no espaço da WKTT. A m
 
 ## Configurar a saída de áudio
 
-No modo automático, o mod tenta usar uma saída alternativa que já esteja silenciada e verifica se ela preserva a captura. Quando altera a rota do Spotify, guarda a configuração anterior para restaurá-la ao fechar o jogo.
+- **Saída alternativa já silenciada.** O modo automático tenta reutilizá-la ou encaminhar o Spotify para ela depois de verificar a captura. Quando o mod altera a rota do aplicativo, guarda a atribuição anterior para restaurá-la ao fechar o jogo.
+- **Saída alternativa disponível, mas sem configuração automática.** Atribua-a ao Spotify no mixer e confirme pelo instalador. Uma saída alternativa pode estar habilitada no Windows desde que o som dela fique inaudível, como num cabo virtual sem monitoramento.
+- **Apenas uma saída disponível.** Configure uma segunda saída física ou virtual, como o VB-CABLE, e confirme a rota. Com uma única saída, a v1.3.0 fica sem a rota isolada necessária para tocar pela estação.
 
 Se a estação continuar muda, feche o Jaxe e siga estes passos no instalador. Mantenha uma faixa tocando no Spotify durante o teste.
 
 1. Clique em **Configurar áudio** para listar a saída principal e o dispositivo usado pelo Spotify.
 2. Em **Abrir mixer de volume**, atribua somente o Spotify a uma saída alternativa que você não ouça diretamente. Um cabo virtual, como o VB-CABLE, serve se a saída de gravação do cabo estiver sem monitoramento. Deixe o Jaxe na saída que você usa para ouvir o jogo.
-3. Clique em **Confirmar e testar**. O teste toca uma amostra curta do Spotify na saída principal. Em instalações já configuradas, use **Testar de novo**.
+3. Clique em **Confirmar e testar**. O teste toca uma amostra curta do Spotify na saída principal. Em instalações já configuradas, use **Testar de novo**. Se ouvir a amostra, abra o Jaxe e confira a estação dentro de um veículo. A amostra valida a rota do Windows e a captura do Spotify. O teste no veículo confirma também a integração com a rádio do jogo.
 
 ## Diagnóstico
 
