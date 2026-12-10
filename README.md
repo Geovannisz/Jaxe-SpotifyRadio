@@ -2,7 +2,7 @@
 
 Spotify Radio adds your Spotify Desktop playback to the WKTT slot in Jaxe. Tune to the station in a vehicle to open Spotify and resume its current playback queue. Once installed, the mod starts with Jaxe.
 
-**[Download v1.4.0](https://github.com/Geovannisz/Jaxe-SpotifyRadio/releases/tag/v1.4.0)**
+**[Download v1.4.1](https://github.com/Geovannisz/Jaxe-SpotifyRadio/releases/tag/v1.4.1)**
 
 ## Requirements
 
@@ -26,7 +26,7 @@ On Jaxe installations with `bin\jaxe.exe`, setup puts the station and its loader
 
 - **Spatial mode.** The mod tries to route Spotify to a verified silent output and plays the processed signal through the main output. The Spotify player can keep advancing silently while the receiver is off. The vehicle, station and game pause state determine what you hear.
 - **Direct mode.** With one output, or when spatial routing cannot be established, Spotify plays through its usual device. The mod pauses playback when the game is paused or the radio is inaudible. It resumes playback when the station can be heard. Position, filters and INI gain settings apply to spatial mode.
-- **On exit.** The mod restores the Spotify output assignment it changed in Windows and resumes a track it paused. If Spotify was closed first, the audio helper can wait for it to reopen to finish route recovery.
+- **On exit.** The mod restores the Spotify output assignment it changed in Windows. If Spotify Radio started a paused track, it pauses that Spotify session again. If Spotify was already playing and the mod paused it during gameplay, it resumes it. If Spotify was closed first, the audio helper can wait for it to reopen to finish route recovery.
 
 ## Optional spatial audio setup
 

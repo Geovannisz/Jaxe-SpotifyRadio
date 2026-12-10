@@ -1,4 +1,4 @@
-SPOTIFY RADIO FOR JAXE | 1.4.0
+SPOTIFY RADIO FOR JAXE | 1.4.1
 
 1. Close Jaxe and wait for the radio helpers to exit.
 2. Run JaxeSpotifyRadioSetup.exe. Select the Jaxe root and choose Install or

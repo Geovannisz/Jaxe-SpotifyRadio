@@ -615,6 +615,12 @@ int main(int argc, char** argv) {
             if (!attempt.direct) checkSpotifyRoute(routing, spatial, game, previousStatus, attempt);
             if (WaitForSingleObject(game, 1500) != WAIT_TIMEOUT) break;
         }
+        if (routing.hasPendingRestore()) {
+            // Pause playback started by the station while the output is still isolated.
+            const auto until = GetTickCount64() + 2700;
+            while (InterlockedCompareExchange(&spatial->exitPausePending, 0, 0) &&
+                   GetTickCount64() < until && WaitForSingleObject(handoff.get(), 25) == WAIT_TIMEOUT) {}
+        }
         if (routing.hasPendingRestore() && !routing.restore()) {
             // The app may have closed before the game. Let a newer game helper take over the journal.
             while (WaitForSingleObject(handoff.get(), 2000) == WAIT_TIMEOUT && !routing.restore()) {}
