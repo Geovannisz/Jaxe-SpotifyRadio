@@ -417,7 +417,7 @@ void trial() {
     if (!bridge) logLine("[RadioTrial] Spotify desktop audio is unavailable.");
     if (bridge && pause_signal::supported(base)) {
         try {
-            std::thread(pause_signal::run, base, bridge).detach();
+            std::thread(pause_signal::run, base, bridge, spatial).detach();
         } catch (...) {
             logLine("[RadioTrial] Could not start pause synchronization.");
         }
@@ -480,7 +480,9 @@ void trial() {
             metadata_preview::diagnosticSelected.store(selected, std::memory_order_relaxed);
             metadata_preview::queueTrackChange(*bridge, selected && seated && !receiverOff);
             const bool active = gain.left > 0 || gain.right > 0;
-            InterlockedExchange(&bridge->active, active ? 1 : 0);
+            // The desktop helper starts playback only when the local receiver is tuned and audible.
+            const LONG stationState = (active ? 1 : 0) | (selected && seated && !receiverOff ? 2 : 0);
+            InterlockedExchange(&bridge->active, stationState);
             InterlockedExchange64(&bridge->tick, static_cast<LONG64>(GetTickCount64()));
             if (active) showNowPlaying(*bridge, displayedSequence);
             else if (!selected) displayedSequence = 0;

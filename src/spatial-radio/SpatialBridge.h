@@ -10,8 +10,9 @@ struct SpatialBridge {
     volatile LONG64 stereo;
     volatile LONG mode;
     volatile LONG transport;
+    volatile LONG pauseStatus;
 };
-static_assert(offsetof(SpatialBridge, transport) == 20 && sizeof(SpatialBridge) == 24);
+static_assert(offsetof(SpatialBridge, transport) == 20 && sizeof(SpatialBridge) == 32);
 
 enum class SpotifyTransport : LONG { Automatic, Spatial, Direct };
 

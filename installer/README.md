@@ -1,20 +1,21 @@
-# Instalador do Spotify Radio
+# Spotify Radio Installer
 
-Execute `JaxeSpotifyRadioSetup.exe` e selecione a pasta raiz do Jaxe. O [README principal](../README.md) cobre instalação, atualização, configuração da saída de áudio e diagnóstico.
+Run `JaxeSpotifyRadioSetup.exe` and select the Jaxe root folder. See the [main README](../README.md) for installation, updates and audio setup.
 
-## Componentes
+## Components
 
-- `src/Setup.cs` implementa a interface em Windows Forms. Ela extrai o runtime privado do Node.js e os componentes do mod para uma pasta temporária e executa `Install.mjs`.
-- `src/AudioCheck.cpp` inspeciona as saídas do Windows, confirma a atribuição do Spotify e testa alguns segundos de reprodução usando o mesmo processamento de ganho do jogo.
-- `src/audio-setup.mjs` gera o JSON de diagnóstico com métricas de áudio e da ponte. Omite nomes de faixas, caminhos e nomes dos dispositivos.
-- `Build.ps1` empacota a compilação em um EXE x64. Ele inclui Node.js, ViceHook, o verificador de áudio e os binários e recursos do mod.
+- `src/Setup.cs` implements the Windows Forms interface. It extracts the private Node.js runtime and the mod payload to a temporary folder and runs `Install.mjs`.
+- `src/Locales.json` contains the translations. English is the default on every launch. Diagnostic details and command-line output use English.
+- `src/AudioCheck.cpp` inspects Windows outputs and previews Spotify audio.
+- `src/audio-setup.mjs` exports audio and playback diagnostics without track names, personal paths or device names.
+- `Build.ps1` builds the x64 installer with the mod files, Node.js and the audio checker. Setup reuses the existing loader or installs the hash-verified ViceHook 0.3.2 script loader with its upstream notices.
 
-## Verificação
+## Verify
 
-Depois de executar `build-all.cmd`, use uma pasta de jogo compatível para testar instalação, atualização e desinstalação em cópias dos recursos:
+Run `build-all.cmd` first, then run verification with a compatible game folder.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Verify.ps1 -GameFolder "C:\Games\Grand Theft Auto VI\game"
 ```
 
-O script verifica os layouts `mods` e `bin\mods`, preservação do INI e de outros mods, restauração dos recursos originais e bloqueio de alterações com o jogo aberto.
+The verification uses copies of the game resources. It checks installation and removal, migration from `mods` to `bin\mods`, preservation of settings and other mods, and the guard against changes while Jaxe is running.

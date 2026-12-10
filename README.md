@@ -1,64 +1,60 @@
-# Spotify Radio para Jaxe
+# Spotify Radio for Jaxe
 
-O Spotify Desktop toca pela estação **Spotify Radio**, no espaço da WKTT. A música acompanha a posição do carro, o estado do rádio e as pausas do jogo.
+Spotify Radio adds your Spotify Desktop playback to the WKTT slot in Jaxe. Tune to the station in a vehicle to open Spotify and resume its current playback queue. Once installed, the mod starts with Jaxe.
 
-**[Baixar JaxeSpotifyRadioSetup.exe — v1.3.1](https://github.com/Geovannisz/Jaxe-SpotifyRadio/releases/download/v1.3.1/JaxeSpotifyRadioSetup.exe)**
+**[Download v1.4.0](https://github.com/Geovannisz/Jaxe-SpotifyRadio/releases/tag/v1.4.0)**
 
-## Compatibilidade e requisitos
+## Requirements
 
-O instalador é usado uma vez. Depois, o Jaxe inicia os auxiliares ao carregar a estação e escolhe o modo de áudio. A build do jogo precisa ser compatível com o mod.
+- Windows 11 x64, Jaxe with **Mods** enabled and a compatible game build. The installer verifies the two game resources it edits using SHA-256. The plugin verifies runtime signatures before registering the station.
+- The installer reuses a Jaxe-compatible `ViceHook.dll` in the active mods folder. If it is missing, setup provides the verified ViceHook 0.3.2 script loader. The package includes the radio mod, Node.js runtime and third-party notices.
+- Spotify Desktop installed and signed in, with something in its playback queue. Use **This computer** for playback and **System default** as Spotify's audio output. Windows captures local Spotify Desktop audio.
+- One playback output is sufficient for direct mode. Spatial mode uses an additional silent output, such as an unmonitored VB-CABLE. Virtual audio drivers are installed separately.
 
-- **Windows e Jaxe.** A v1.3.0 foi testada no Windows 11 x64 com Jaxe 2026.12.09.3 e mods habilitados. O instalador confere por SHA-256 os dois recursos do jogo que modifica, e o plugin verifica assinaturas do executável antes de registrar a estação. Atualizações do jogo ou do Jaxe podem exigir uma versão compatível do mod.
-- **Spotify Desktop.** Abra o aplicativo no mesmo PC, escolha **Este computador** no menu de dispositivos e reproduza uma faixa. Spotify Web e reprodução transferida para outro dispositivo pelo Spotify Connect ficam fora da captura do mod, que usa WASAPI para ler o áudio do processo do Spotify Desktop. [Documentação do WASAPI](https://learn.microsoft.com/en-us/samples/microsoft/windows-classic-samples/applicationloopbackaudio-sample/)
-- **Saída de áudio.** Uma única saída funciona em modo direto. O áudio espacial usa uma saída principal para o jogo e uma alternativa silenciosa para isolar o Spotify. As duas saídas podem ser físicas ou virtuais.
+The installer opens in English. Its language menu also offers Spanish, Brazilian Portuguese, French, German, Russian, Turkish, Simplified Chinese, Traditional Chinese, Korean and Japanese. The in-game station name is **Spotify Radio** across game languages.
 
-**Validação da v1.3.0.** A música tocou dentro do veículo com VB-CABLE como saída alternativa, Voicemeeter como saída principal e o Spotify em 10% de volume. Esse valor descreve o teste. Em outro PC, o nível detectável depende do volume do Spotify, da faixa e do mixer. O instalador inclui o runtime do Node.js e os binários do mod. Cabos virtuais e seus drivers são instalados separadamente.
+## Install or update
 
-## Instalar ou atualizar
+1. Close Jaxe and wait for the radio helpers to exit.
+2. Download and open `JaxeSpotifyRadioSetup.exe`. If detection misses your installation, select the folder containing `jaxe.exe` or `bin\jaxe.exe`. The installer reads the game location from `GameDir` in `jaxe.ini`.
+3. Choose **Install** or **Update / Repair**. Updates keep your `SpotifyRadio.ini`.
+4. Start Jaxe, enter a vehicle with the radio on and tune to **Spotify Radio**. Allow Spotify a few seconds to open. If the queue is empty, choose a track or playlist once in Spotify. Future tunes can resume it automatically.
 
-1. Feche o Jaxe e aguarde os auxiliares da rádio encerrarem. Deixe o Spotify Desktop aberto.
-2. Execute o instalador. Se a detecção automática falhar, selecione a pasta raiz que contém `jaxe.exe` ou `bin\jaxe.exe`. A pasta do jogo é lida de `GameDir` no `jaxe.ini`. Se for solicitada, selecione a pasta que contém `data.rpf`.
-3. Use **Instalar** na primeira vez ou **Atualizar / Reparar** para trocar os binários e preservar o `SpotifyRadio.ini`.
-4. Abra o Jaxe, entre num veículo com o rádio ligado e sintonize **Spotify Radio**. O instalador pode ficar fechado enquanto você joga.
+On Jaxe installations with `bin\jaxe.exe`, setup puts the station and its loader in `bin\mods`. An update moves an existing root-folder radio installation there and carries over its settings. Jaxe can then load the radio with Kerosene turned off.
 
-## Modo automático e saída ao fechar
+## Playback and exit behavior
 
-- **Modo espacial.** Com uma saída alternativa silenciosa e compatível, o mod tenta isolar o Spotify e tocar o áudio processado na saída principal. Ao fechar o Jaxe, ele restaura a atribuição anterior do Spotify no Windows. Uma antiga atribuição do Spotify à saída silenciosa no mixer é restaurada para **Padrão**.
-- **Modo direto.** Se houver uma única saída ou a rota espacial não puder ser montada, o Spotify toca pela sua saída habitual. A estação controla pausa e retomada conforme o rádio e o menu do jogo. Posição do carro, filtros espaciais e volume do INI se aplicam ao modo espacial.
-- **Fechamento.** Se a rádio pausou o Spotify, ela retoma a reprodução ao fechar o jogo, inclusive se você saiu pelo menu de pausa. Se o Spotify já estava pausado antes de a rádio agir, ele fica pausado. Caso o Spotify tenha sido encerrado antes do jogo, o auxiliar pode aguardar a próxima abertura do aplicativo para concluir a restauração da rota.
+- **Spatial mode.** The mod tries to route Spotify to a verified silent output and plays the processed signal through the main output. The Spotify player can keep advancing silently while the receiver is off. The vehicle, station and game pause state determine what you hear.
+- **Direct mode.** With one output, or when spatial routing cannot be established, Spotify plays through its usual device. The mod pauses playback when the game is paused or the radio is inaudible. It resumes playback when the station can be heard. Position, filters and INI gain settings apply to spatial mode.
+- **On exit.** The mod restores the Spotify output assignment it changed in Windows and resumes a track it paused. If Spotify was closed first, the audio helper can wait for it to reopen to finish route recovery.
 
-Deixe a saída **dentro do Spotify** em **Padrão do sistema** se quiser que o aplicativo acompanhe o dispositivo normal do Windows. Se o próprio Spotify estiver configurado para um cabo, ele pode continuar usando o cabo mesmo quando a atribuição no mixer do Windows estiver em **Padrão**.
+## Optional spatial audio setup
 
-## Configuração opcional do áudio espacial
+1. Close Jaxe and play a track locally in Spotify Desktop.
+2. In the installer, select **Set up audio** to see the available outputs. Use **Open volume mixer** to assign Spotify alone to a separate output you cannot hear.
+3. Choose **Confirm and test** to play a short sample through the main output. **Test again** uses the existing assignment. The preview checks Windows capture and playback. Tuning to the station in a vehicle checks game integration.
 
-Use estes passos se quiser confirmar uma saída alternativa. Feche o Jaxe e mantenha uma faixa tocando no Spotify durante o teste.
+## Troubleshooting
 
-1. Clique em **Configurar áudio** para listar a saída principal e o dispositivo usado pelo Spotify.
-2. Em **Abrir mixer de volume**, atribua somente o Spotify a uma saída alternativa que você não ouça diretamente. Um cabo virtual, como o VB-CABLE, serve se a saída de gravação do cabo estiver sem monitoramento. Deixe o Jaxe na saída que você usa para ouvir o jogo.
-3. Clique em **Confirmar e testar**. O teste toca uma amostra curta do Spotify na saída principal. Em instalações já configuradas, use **Testar de novo**. Se ouvir a amostra, abra o Jaxe e confira a estação dentro de um veículo. A amostra valida a rota do Windows e a captura do Spotify. O teste no veículo confirma também a integração com a rádio do jogo.
-
-## Diagnóstico
-
-| Sintoma | O que verificar |
+| Symptom | Check |
 | --- | --- |
-| A pausa do jogo controla o Spotify, mas a rádio está muda | A sincronização de mídia e a captura de áudio são independentes. Verifique **Este computador**, o volume **dentro do Spotify** e a saída usada no mixer. |
-| A música sai quase inaudível | O modo espacial compensa o sinal baixo dentro do mod e limita picos. Se o sinal ficar abaixo do nível detectável, aumente o volume no Spotify. Ajuste o volume da estação com `RadioVolume` no `SpotifyRadio.ini`. |
-| O teste toca no dispositivo errado | Verifique a saída multimídia padrão do Windows. Para definir outra saída só para a rádio, use `OutputEndpointId` no INI. |
-| O Spotify continua no cabo após fechar o jogo | Confira a saída dentro do aplicativo Spotify e deixe-a em **Padrão do sistema**. Verifique também a saída do Spotify no mixer do Windows. |
-| O teste toca, mas o jogo fica mudo | Confira se a estação está selecionada, o rádio do veículo está ligado e a pasta de mods é a da instalação ativa. Rode **Diagnóstico** depois de reproduzir o problema. |
-| A música sai duplicada ou toca fora do carro | Verifique se a saída alternativa está sendo monitorada ou encaminhada aos fones pelo mixer. |
+| Spotify opens but stays paused | Sign in, choose a track or playlist once, select **This computer**, and tune back to the station. |
+| Music plays outside the station | Make sure the alternate output is silent and the cable's recording side is not monitored. In direct mode, use **Diagnostics** to report any pause or resume mismatch. |
+| Spotify stays on a cable after Jaxe closes | Set the output in Spotify itself to **System default**, then check the Spotify entry in the Windows volume mixer. |
+| Spotify plays but the radio is very quiet | Raise the Spotify volume. In spatial mode, `RadioVolume` controls radio level and `TargetRms=0` disables gain levelling. Restart Jaxe after editing the INI. |
+| The preview plays but the game is silent | Check the active mods folder, game compatibility, receiver power and station selection. |
 
-O botão **Diagnóstico** gera um relatório com status da rota e nível de entrada em dBFS, sem incluir títulos, caminhos pessoais ou nomes dos dispositivos. O log local `SpotifySpatialAudio.log` registra a captura e o envio de áudio. Defina `TargetRms=0` no INI para desligar o ajuste automático de ganho. Reinicie o Jaxe depois de editar o INI.
+**Diagnostics** saves a JSON report containing technical status and counters. It omits track names and device names. For a sync issue, include your Jaxe version and the actions just before the mismatch, such as turning the radio off, changing station, opening the map or switching tracks.
 
-## Desinstalar
+## Uninstall
 
-Feche o Jaxe, aguarde os auxiliares e clique em **Desinstalar**. O instalador verifica e restaura os backups dos recursos do jogo. Se você atribuiu manualmente uma saída ao Spotify no Windows, restaure essa atribuição no mixer.
+Close Jaxe, wait for the helpers and choose **Uninstall**. The installer verifies and restores the two backed-up game resources. Revert any output assignment you made manually in Windows or Spotify.
 
-## Compilar
+## Build from source
 
-Use Visual Studio 2022 Build Tools com C++ Desktop x64, Windows SDK com `Windows.winmd`, .NET Framework 4.x e Node.js x64. Na raiz do repositório, execute `build-all.cmd`. O instalador fica em `installer\dist\JaxeSpotifyRadioSetup.exe`. O build roda os testes da ponte de mídia, do processamento de áudio e do pacote.
+Use Visual Studio 2022 Build Tools with Desktop C++ x64, the Windows SDK with `Windows.winmd`, .NET Framework 4.x and Node.js x64. Run `build-all.cmd`. The installer is written to `installer\dist\JaxeSpotifyRadioSetup.exe`.
 
-A CLI abaixo usa os binários compilados e o Node.js disponível no sistema. `status` pode rodar com o jogo aberto. Feche o jogo para as operações que alteram a instalação.
+The build checks the desktop bridge, audio DSP and installer language catalog. [Installer verification](installer/README.md) covers disposable copies of the supported game resources.
 
 ```powershell
 node .\Install.mjs status "C:\Games\Grand Theft Auto VI\jaxe"
@@ -68,6 +64,6 @@ node .\Install.mjs audio "C:\Games\Grand Theft Auto VI\jaxe"
 node .\Install.mjs uninstall "C:\Games\Grand Theft Auto VI\jaxe"
 ```
 
-## Créditos
+## Credits and license
 
-Fork do [LARP-SpotifyRadio de Alex Guale Muñoz](https://github.com/alexguale0508/LARP-SpotifyRadio), adaptado ao [Jaxe](https://github.com/JaxeMaster/Jaxe) e ao ViceHook. [GPL-3.0-or-later](LICENSE).
+Forked from Alex Guale Muñoz's [LARP-SpotifyRadio](https://github.com/alexguale0508/LARP-SpotifyRadio), adapted for [Jaxe](https://github.com/JaxeMaster/Jaxe) and [ViceHook](https://github.com/0x000NULL/vicehook). [GPL-3.0-or-later](LICENSE).

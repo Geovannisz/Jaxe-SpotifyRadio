@@ -33,7 +33,7 @@ export function diagnosticReport({snapshot, spatial, metadata, viceHook, loader,
         .slice(-12).map(result => Number(result[1]));
     return {
         format: 'spotify-radio-setup-diagnostics/1',
-        setup: '1.3.1',
+        setup: '1.4.0',
         managedInstallation: installed,
         viceHookPresent,
         audio: {
@@ -60,6 +60,9 @@ export function diagnosticReport({snapshot, spatial, metadata, viceHook, loader,
         bridge: {
             connected: metadata.includes('Connected to Jaxe/LARP native radio station.') ||
                        metadata.includes('Connected to LARP native radio station.'),
+            spotifyStarted: metadata.includes('Started Spotify Desktop for the selected station.'),
+            autoplayAccepted: metadata.includes('Spotify station autoplay accepted.'),
+            autoplayTimedOut: metadata.includes('Spotify station autoplay timed out;'),
             layoutRejected: metadata.includes('Bridge rejected:'),
             publishedChanges: matches(metadata, /GSMTC published seq=[0-9]+/g),
             nativeTitleAccepted: viceHook.includes('Native title accepted GSMTC text'),

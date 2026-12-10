@@ -328,14 +328,20 @@ int checkSpotifyRoute(AudioRouting& routing, SpatialBridge* spatial, HANDLE game
                                                    IID_PPV_ARGS(&routeDevices)))) {
                             routeValid.store(false, std::memory_order_release);
                         } else {
+                            ULONGLONG inactiveSince = 0;
                             do {
                                 const auto start = AudioDiagnostics::now();
                                 const auto current = routing.inspect(*routeDevices.Get());
                                 const auto elapsed = diagnostics.micros(AudioDiagnostics::now() - start);
                                 lastRouteUs.store(elapsed, std::memory_order_relaxed);
-                                if (!current.sessionsComplete || current.sink != endpoints.sink ||
-                                    current.output != endpoints.output || current.targetProcess != spotify ||
-                                    current.otherProcess) {
+                                const bool spotifyIdle = !current.targetProcess && !current.otherProcess;
+                                const auto now = GetTickCount64();
+                                if (!spotifyIdle) inactiveSince = 0;
+                                else if (!inactiveSince) inactiveSince = now;
+                                const bool idleGrace = spotifyIdle && now - inactiveSince < 1500;
+                                const bool sameRoute = current.sink == endpoints.sink && current.targetProcess == spotify;
+                                if (!current.sessionsComplete || current.output != endpoints.output ||
+                                    current.otherProcess || (!sameRoute && !idleGrace)) {
                                     routeValid.store(false, std::memory_order_release);
                                     std::printf("[diag] route_abort scanComplete=%d scanHr=%08lx sinkChanged=%d outputChanged=%d "
                                         "spotifyMissing=%d spotifyChanged=%d otherSpotify=%d scanUs=%llu\n",
@@ -362,7 +368,8 @@ int checkSpotifyRoute(AudioRouting& routing, SpatialBridge* spatial, HANDLE game
             diagnostics.count.maxRouteUs = (std::max)(diagnostics.count.maxRouteUs, scanUs);
             diagnostics.report();
             const bool powerOff = spatial &&
-                (InterlockedCompareExchange(&spatial->mode, 0, 0) & receiverOffMode) != 0;
+                ((InterlockedCompareExchange(&spatial->mode, 0, 0) & receiverOffMode) != 0 ||
+                 InterlockedCompareExchange(&spatial->pauseStatus, 0, 0) == 2);
             if (powerOff != receiverMuted) {
                 source->SetVolume(powerOff ? 0.0f : 1.0f);
                 receiverMuted = powerOff;

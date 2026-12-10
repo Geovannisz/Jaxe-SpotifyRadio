@@ -34,23 +34,38 @@ try {
     foreach ($kind in 'root','bin') {
         $root = Join-Path $work "Jaxe $kind é"
         $mods = if ($kind -eq 'bin') { "$root/bin/mods" } else { "$root/mods" }
+        $originalMods = $mods
         $null = New-Item -ItemType Directory -Path $mods,"$root/bin" -Force
-        Copy-Item -LiteralPath $fixtureExe -Destination "$root/bin/jaxe.exe"
-        Set-Content -LiteralPath "$mods/ViceHook.dll" -Value 'Test fixture'
+        $hostExe = if ($kind -eq 'bin') { "$root/bin/jaxe.exe" } else { "$root/jaxe.exe" }
+        Copy-Item -LiteralPath $fixtureExe -Destination $hostExe
+        if ($kind -eq 'bin') { Set-Content -LiteralPath "$mods/ViceHook.dll" -Value 'Test fixture' }
         Set-Content -LiteralPath "$mods/OtherMod.asi" -Value 'Independent fixture'
         $other = Digest "$mods/OtherMod.asi"
         $status = RunEngine 'status' $root $null | ConvertFrom-Json
-        if ($status.installed -or !$status.viceHook -or $status.mods -ne (Resolve-Path $mods).Path) {
+        if ($status.installed -or $status.viceHook -ne ($kind -eq 'bin') -or $status.mods -ne (Resolve-Path $mods).Path) {
             throw "Incorrect initial status for $kind."
         }
         RunEngine 'install' $root $game
         $status = RunEngine 'status' $root $null | ConvertFrom-Json
-        if (!$status.installed) { throw 'Installation status not detected.' }
+        if (!$status.installed -or !$status.viceHook) { throw 'Installation or loader status not detected.' }
+        $loader = Digest "$mods/ViceHook.dll"
+        if ($kind -eq 'root' -and $loader -ne 'A3BAF57EBE495979EE49126096110A0F1BD1DB4A056108F329834700AB0981C3') {
+            throw 'Fresh installation did not install the verified loader.'
+        }
         $patch = $paths | ForEach-Object { Digest (Join-Path $game $_) }
         Add-Content -LiteralPath "$mods/SpotifyRadio.ini" -Value '# fixture user setting'
         $ini = Digest "$mods/SpotifyRadio.ini"
+        if ($kind -eq 'root') {
+            Copy-Item -LiteralPath $fixtureExe -Destination "$root/bin/jaxe.exe"
+            $mods = "$root/bin/mods"
+        }
         RunEngine 'update' $root $null
-        if ((Digest "$mods/SpotifyRadio.ini") -ne $ini -or
+        $status = RunEngine 'status' $root $null | ConvertFrom-Json
+        if ($status.mods -ne (Resolve-Path $mods).Path) { throw 'Update picked the wrong mods location.' }
+        if ($kind -eq 'root' -and (Test-Path -LiteralPath "$originalMods/zSpotifyRadioTrial.dll")) {
+            throw 'Update left a duplicate radio plugin in the legacy folder.'
+        }
+        if ((Digest "$mods/SpotifyRadio.ini") -ne $ini -or (Digest "$mods/ViceHook.dll") -ne $loader -or
             (Compare-Object $patch ($paths | ForEach-Object { Digest (Join-Path $game $_) }))) {
             throw 'Update changed configuration or resources.'
         }
@@ -71,7 +86,8 @@ try {
         Remove-Item -LiteralPath "$mods/ViceHook.dll"
         RunEngine 'uninstall' $root $null
         if ((Compare-Object $original ($paths | ForEach-Object { Digest (Join-Path $game $_) })) -or
-            (Digest "$mods/OtherMod.asi") -ne $other -or (Get-ChildItem $mods -Name) -ne 'OtherMod.asi') {
+            (Digest "$originalMods/OtherMod.asi") -ne $other -or
+            @(Get-ChildItem $mods -Name | Where-Object { $_ -ne 'OtherMod.asi' }).Count) {
             throw 'Uninstall did not preserve the independent mod and original resources.'
         }
         Write-Host "Verified $kind layout."

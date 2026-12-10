@@ -35,12 +35,19 @@ try {
     Copy-Item -LiteralPath "$RepoRoot/assets/SpotifyRadio.rgb" -Destination "$engineDir/assets/SpotifyRadio.rgb"
     Copy-Item -LiteralPath "$RepoRoot/tools/prepare-wktt-logo.mjs" -Destination "$engineDir/tools/prepare-wktt-logo.mjs"
     Copy-Item -LiteralPath "$RepoRoot/tools/reencode-chunk.mjs" -Destination "$engineDir/tools/reencode-chunk.mjs"
-    Copy-Item -Path "$modsBuilt/*" -Destination "$engineDir/mods" -Force
-    $bundledViceHook = Join-Path $PSScriptRoot 'third-party/ViceHook.dll'
-    if (Test-Path -LiteralPath $bundledViceHook) {
-        Copy-Item -LiteralPath $bundledViceHook -Destination "$engineDir/mods/ViceHook.dll" -Force
+    foreach ($name in 'zSpotifyRadioTrial.dll', 'SpotifySpatialAudio.exe', 'SpotifyRadioMetadata.exe', 'SpotifyRadio.ini') {
+        Copy-Item -LiteralPath (Join-Path $modsBuilt $name) -Destination "$engineDir/mods/$name"
     }
-
+    $viceHook = Join-Path $PSScriptRoot 'third-party/ViceHook.dll'
+    $viceHookHash = 'A3BAF57EBE495979EE49126096110A0F1BD1DB4A056108F329834700AB0981C3'
+    $digest = [Security.Cryptography.SHA256]::Create()
+    try { $actual = [BitConverter]::ToString($digest.ComputeHash([IO.File]::ReadAllBytes($viceHook))).Replace('-', '') }
+    finally { $digest.Dispose() }
+    if ($actual -ne $viceHookHash) { throw 'Unexpected ViceHook 0.3.2 loader digest.' }
+    Copy-Item -LiteralPath $viceHook -Destination "$engineDir/mods/ViceHook.dll" -Force
+    foreach ($notice in 'ViceHook-LICENSE', 'ViceHook-NOTICE.md') {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot "third-party/$notice") -Destination "$payload/$notice"
+    }
     $include = (Resolve-Path -LiteralPath "$RepoRoot/src/spatial-radio").Path
     $buildResolved = (Resolve-Path -LiteralPath $build).Path
     $check = [IO.Path]::Combine($buildResolved, 'payload', 'engine', 'audio-check.exe')
@@ -54,7 +61,8 @@ try {
     $zip = (Resolve-Path -LiteralPath $zip).Path
     $source = (Resolve-Path -LiteralPath "$PSScriptRoot/src/Setup.cs").Path
     $manifest = (Resolve-Path -LiteralPath "$PSScriptRoot/src/Setup.manifest").Path
-    & $csc /nologo /warnaserror /optimize+ /target:winexe /platform:x64 /codepage:65001 "/out:$exe" "/win32manifest:$manifest" "/resource:$zip,SpotifyRadio.Payload" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll $source
+    $locales = (Resolve-Path -LiteralPath "$PSScriptRoot/src/Locales.json").Path
+    & $csc /nologo /warnaserror /optimize+ /target:winexe /platform:x64 /codepage:65001 "/out:$exe" "/win32manifest:$manifest" "/resource:$zip,SpotifyRadio.Payload" "/resource:$locales,SpotifyRadio.Locales" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll $source
     if ($LASTEXITCODE -ne 0) { throw 'Could not compile the GUI.' }
 
     $temp = Join-Path $TestTempRoot ('sr-' + [Guid]::NewGuid().ToString('N').Substring(0,12))

@@ -27,9 +27,9 @@ internal static class RadioDesktop {
         }
     }
 
-    static bool PlayingStation(MemoryMappedViewAccessor view, ulong now) {
-        ulong tick=view.ReadUInt64(8);
-        return view.ReadInt32(4)==1 && tick!=0 && tick<=now && now-tick<3000;
+    static int StationState(MemoryMappedViewAccessor view, ulong now) {
+        ulong tick = view.ReadUInt64(8);
+        return tick != 0 && tick <= now && now - tick < 3000 ? view.ReadInt32(4) : 0;
     }
 
     static void WriteText(MemoryMappedViewAccessor view,int offset,int lengthOffset,string value) {
@@ -65,13 +65,117 @@ internal static class RadioDesktop {
         return gameState == 2 || (transport == DirectTransport && !stationAudible);
     }
 
-    static void ResumeOwnedPause(GlobalSystemMediaTransportControlsSessionManager manager,
+    static bool ResumeOwnedPause(GlobalSystemMediaTransportControlsSessionManager manager,
                                  GlobalSystemMediaTransportControlsSession owner) {
         if (owner == null || !manager.GetSessions().Any(session => Object.Equals(owner, session)) ||
             owner.GetPlaybackInfo().PlaybackStatus != GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused)
-            return;
+            return false;
         var resume = owner.TryPlayAsync().AsTask();
-        Note(resume.Wait(1000) && resume.Result ? "Spotify resumed." : "Spotify resume was not confirmed.");
+        bool accepted = resume.Wait(1000) && resume.Result;
+        Note(accepted ? "Spotify resumed." : "Spotify resume was not confirmed.");
+        return accepted;
+    }
+
+    static GlobalSystemMediaTransportControlsSession CurrentSpotify(GlobalSystemMediaTransportControlsSessionManager manager) {
+        var foreground = manager.GetCurrentSession();
+        return manager.GetSessions().Where(Spotify)
+            .OrderByDescending(candidate => SessionPriority(candidate, foreground))
+            .ThenByDescending(SessionUpdated).FirstOrDefault();
+    }
+
+    [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IApplicationActivationManager {
+        [PreserveSig]
+        int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appId,
+            [MarshalAs(UnmanagedType.LPWStr)] string arguments, int options, out uint processId);
+    }
+
+    static bool StartSpotify() {
+        using (var helper = Process.GetCurrentProcess()) {
+            var candidates = Process.GetProcessesByName("Spotify");
+            try {
+                if (candidates.Any(process => !process.HasExited && process.SessionId == helper.SessionId)) return false;
+            } finally {
+                foreach (var process in candidates) process.Dispose();
+            }
+        }
+
+        string userData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        if (!String.IsNullOrEmpty(userData)) {
+            string executable = Path.Combine(userData, "Spotify", "Spotify.exe");
+            if (File.Exists(executable)) {
+                using (Process.Start(new ProcessStartInfo(executable, "--minimized") {
+                    WorkingDirectory = Path.GetDirectoryName(executable),
+                    UseShellExecute = false,
+                    WindowStyle = ProcessWindowStyle.Minimized
+                })) {}
+                return true;
+            }
+        }
+
+        // Activation is restricted to Spotify's Store package. The helper never runs an arbitrary URI handler.
+        var type = Type.GetTypeFromCLSID(new Guid("45ba127d-10a8-46ea-8ab7-56ea9078943c"));
+        var activation = (IApplicationActivationManager)Activator.CreateInstance(type);
+        try {
+            uint pid;
+            return activation.ActivateApplication("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", null, 0, out pid) >= 0;
+        } finally { Marshal.ReleaseComObject(activation); }
+    }
+
+    sealed class StationPlayback {
+        const int MaxPlayAttempts = 3;
+        ulong deadline, nextAction;
+        int playAttempts;
+        bool launchChecked, complete;
+        Task<bool> playRequest;
+
+        public void Reset() {
+            deadline = nextAction = 0;
+            playAttempts = 0;
+            launchChecked = complete = false;
+            playRequest = null;
+        }
+
+        public void Update(int station, bool pausedByGame,
+                           GlobalSystemMediaTransportControlsSessionManager manager, ulong now) {
+            if ((station & 3) != 3 || pausedByGame || complete) return;
+            if (deadline == 0) deadline = now + 25000;
+            if (now >= deadline) {
+                complete = true;
+                Note("Spotify station autoplay timed out; Spotify Desktop needs an available playback session.");
+                return;
+            }
+            if (playRequest != null) {
+                if (!playRequest.IsCompleted) return;
+                var completed = playRequest;
+                playRequest = null;
+                if (completed.Status == TaskStatus.RanToCompletion && completed.Result) {
+                    complete = true;
+                    Note("Spotify station autoplay accepted.");
+                    return;
+                }
+            }
+            if (now < nextAction) return;
+
+            nextAction = now + 750;
+            var session = CurrentSpotify(manager);
+            if (session == null) {
+                if (!launchChecked) {
+                    launchChecked = true;
+                    try { if (StartSpotify()) Note("Started Spotify Desktop for the selected station."); }
+                    catch (Exception e) { Note("Spotify Desktop launch failed: " + e.GetBaseException().GetType().Name); }
+                }
+                return;
+            }
+            var playback = session.GetPlaybackInfo();
+            if (playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing) {
+                complete = true;
+                return;
+            }
+            if (!playback.Controls.IsPlayEnabled || playAttempts >= MaxPlayAttempts) return;
+            ++playAttempts;
+            playRequest = session.TryPlayAsync().AsTask();
+        }
     }
 
     static void WatchGamePause(MemoryMappedViewAccessor view, MemoryMappedViewAccessor spatial, ManualResetEvent stop) {
@@ -81,8 +185,10 @@ internal static class RadioDesktop {
             var manager=request.Result;
             GlobalSystemMediaTransportControlsSession owner=null;
             Task<bool> pendingPause=null;
-            bool blocked=false, sawPaused=false, pauseAttempted=false;
-            int lastGameState=0;
+            bool blocked=false, sawPaused=false;
+            int lastGameState=0, pauseAttempts=0, resumeAttempts=0;
+            ulong nextPause=0, pauseStatusDeadline=0, nextResume=0;
+            var autoplay = new StationPlayback();
             try {
                 while(!stop.WaitOne(100)) {
                     int gameState=view.ReadInt32(28);
@@ -91,11 +197,16 @@ internal static class RadioDesktop {
                              gameState==1 ? "Gameplay active." : "Game pause signal unavailable.");
                         lastGameState=gameState;
                     }
-                    bool block=ShouldPause(gameState, spatial==null ? 0 : spatial.ReadInt32(TransportOffset),
-                                           PlayingStation(view,GetTickCount64()));
+                    ulong now = GetTickCount64();
+                    int station = StationState(view, now);
+                    int transport = spatial == null ? 0 : spatial.ReadInt32(TransportOffset);
+                    bool block = ShouldPause(gameState, transport, (station & 1) != 0);
+                    if ((station & 2) == 0) autoplay.Reset();
                     if(block!=blocked) {
                         blocked=block;
-                        pauseAttempted=false;
+                        pauseAttempts=0;
+                        nextPause=nextResume=0;
+                        resumeAttempts=0;
                     }
                     try {
                         if(pendingPause!=null) {
@@ -103,6 +214,7 @@ internal static class RadioDesktop {
                             var completed=pendingPause;
                             pendingPause=null;
                             if(!completed.GetAwaiter().GetResult()) { owner=null;continue; }
+                            pauseStatusDeadline=now+1500;
                             Note("Spotify pause accepted.");
                         }
 
@@ -111,28 +223,33 @@ internal static class RadioDesktop {
                             var status=owner.GetPlaybackInfo().PlaybackStatus;
                             if(status==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused) {
                                 sawPaused=true;
-                                if(!blocked) {
-                                    ResumeOwnedPause(manager,owner);
-                                    owner=null;
+                                if (!blocked && resumeAttempts < 3 && now >= nextResume) {
+                                    ++resumeAttempts;
+                                    nextResume = now + 750;
+                                    if (ResumeOwnedPause(manager,owner)) owner=null;
                                 }
                             } else if(sawPaused) {
-                                // A play/stop the user makes during the menu ends our ownership.
+                                owner=null;
+                                // Direct mode keeps audible Spotify playback off while the receiver is silent.
+                                pauseAttempts = blocked && transport == DirectTransport &&
+                                    status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing ? 0 : 3;
+                                nextPause = now + 750;
+                            } else if(now>=pauseStatusDeadline) {
                                 owner=null;
                             }
                             continue;
                         }
 
-                        if(!blocked||pauseAttempted)continue;
-                        var foreground=manager.GetCurrentSession();
-                        var session=manager.GetSessions().Where(Spotify)
-                            .OrderByDescending(candidate=>SessionPriority(candidate,foreground))
-                            .ThenByDescending(SessionUpdated).FirstOrDefault();
+                        autoplay.Update(station, blocked, manager, now);
+                        if(!blocked||pauseAttempts>=3||now<nextPause)continue;
+                        var session=CurrentSpotify(manager);
                         if(session==null)continue;
                         var info=session.GetPlaybackInfo();
                         if(info.PlaybackStatus!=GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing||
                            !info.Controls.IsPauseEnabled)continue;
                         sawPaused=false;
-                        pauseAttempted=true;
+                        ++pauseAttempts;
+                        nextPause=now+750;
                         pendingPause=session.TryPauseAsync().AsTask();
                         owner=session;
                     } catch(Exception e) {
@@ -344,10 +461,10 @@ internal static class RadioDesktop {
         using(var map=MemoryMappedFile.CreateNew(null,Size))
         using(var view=map.CreateViewAccessor()) {
             view.Write(8,1000UL);
-            view.Write(4,1);
-            if(!PlayingStation(view,1050)||PlayingStation(view,4100))return 10;
+            view.Write(4,3);
+            if(StationState(view,1050)!=3 || StationState(view,4100)!=0 || StationState(view,950)!=0)return 10;
             view.Write(4,0);
-            if(PlayingStation(view,1050))return 11;
+            if(StationState(view,1050)!=0)return 11;
             Publish(view,"Canción ♪","Artista");
             int length=view.ReadInt32(20);
             var title=new byte[length+1];

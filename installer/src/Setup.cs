@@ -17,14 +17,14 @@ using Microsoft.Win32;
 
 [assembly: AssemblyProduct("Spotify Radio Installer")]
 [assembly: AssemblyTitle("Spotify Radio Installer")]
-[assembly: AssemblyVersion("1.3.1.0")]
-[assembly: AssemblyFileVersion("1.3.1.0")]
-[assembly: AssemblyInformationalVersion("1.3.1")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyInformationalVersion("1.4.0")]
 
 sealed class Engine : IDisposable
 {
     static readonly string[] Payload = {
-        "node.exe", "NODE-LICENSE.txt", "engine/Install.mjs", "engine/LICENSE", "engine/README.txt",
+        "node.exe", "NODE-LICENSE.txt", "ViceHook-LICENSE", "ViceHook-NOTICE.md", "engine/Install.mjs", "engine/LICENSE", "engine/README.txt",
         "engine/audio-check.exe", "engine/audio-setup.mjs",
         "engine/assets/SpotifyRadio.rgb", "engine/mods/SpotifyRadio.ini",
         "engine/mods/SpotifyRadioMetadata.exe", "engine/mods/SpotifySpatialAudio.exe",
@@ -96,7 +96,7 @@ sealed class Engine : IDisposable
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("SpotifyRadio.Payload"))
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Read)) {
             var text = new StringBuilder();
-            foreach (string name in new[]{"engine/LICENSE", "NODE-LICENSE.txt"}) {
+                foreach (string name in new[]{"engine/LICENSE", "NODE-LICENSE.txt", "ViceHook-LICENSE", "ViceHook-NOTICE.md"}) {
                 var entry = zip.GetEntry(name) ?? zip.GetEntry(name.Replace('/', '\\'));
                 using (var reader = new StreamReader(entry.Open(), Encoding.UTF8))
                     text.AppendLine(name).AppendLine().AppendLine(reader.ReadToEnd()).AppendLine();
@@ -153,13 +153,23 @@ sealed class Setup : Form
     readonly System.Windows.Forms.Timer refresh = new System.Windows.Forms.Timer();
     Layout layout;
     bool busy, changing, manualGame;
-    int langIndex; // 0 = English, 1 = Español, 2 = Português (BR)
+    string locale = "en";
+    static readonly string[] LocaleIds = {"en", "es", "pt", "fr", "de", "ru", "tr", "zh-Hans", "zh-Hant", "ko", "ja"};
+    static readonly string[] LanguageNames = {"English", "Español", "Português (BR)", "Français",
+        "Deutsch", "Русский", "Türkçe", "简体中文", "繁體中文", "한국어", "日本語"};
+    static readonly Dictionary<string, Dictionary<string, string>> Translations = LoadTranslations();
     Dictionary<string, object> lastPreview;
 
-    string T(string en, string es, string pt = null) {
-        if (langIndex == 1) return es;
-        if (langIndex == 2) return pt ?? en;
-        return en;
+    static Dictionary<string, Dictionary<string, string>> LoadTranslations() {
+        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("SpotifyRadio.Locales"))
+        using (var text = new StreamReader(stream, Encoding.UTF8))
+            return new JavaScriptSerializer().Deserialize<Dictionary<string, Dictionary<string, string>>>(text.ReadToEnd());
+    }
+
+    string T(string english) {
+        Dictionary<string, string> messages;
+        string text;
+        return Translations.TryGetValue(locale, out messages) && messages.TryGetValue(english, out text) ? text : english;
     }
 
     public Setup()
@@ -167,16 +177,14 @@ sealed class Setup : Form
         Text = "Jaxe Spotify Radio Setup";
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(840, 720);
-        MinimumSize = new Size(760, 710);
+        ClientSize = new Size(840, 768);
+        MinimumSize = new Size(760, 758);
         BackColor = Background;
         ForeColor = Foreground;
         Font = new Font("Segoe UI", 10);
         DoubleBuffered = true;
         BuildInterface();
-        var uiLang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-        language.SelectedIndex = uiLang == "pt" ? 2 : (uiLang == "es" ? 1 : 0);
-        Translate();
+        language.SelectedIndex = 0;
         refresh.Interval = 450;
         refresh.Tick += async (sender, e) => { refresh.Stop(); await Inspect(false); };
         root.TextChanged += (sender, e) => {
@@ -189,7 +197,7 @@ sealed class Setup : Form
         FormClosing += (sender, e) => {
             if (busy) {
                 e.Cancel = true;
-                status.Text = T("Wait for the current operation to finish.", "Espera a que termine la operación en curso.");
+                status.Text = T("Wait for the current operation to finish.");
             }
         };
         FormClosed += (sender, e) => engine.Dispose();
@@ -259,7 +267,9 @@ sealed class Setup : Form
         title.Font = new Font("Segoe UI Semibold", 30);
         header.Controls.Add(title, 0, 0);
         language.DropDownStyle = ComboBoxStyle.DropDownList;
-        language.Items.AddRange(new object[]{"English", "Español", "Português (BR)"});
+        language.Items.AddRange(LanguageNames);
+        language.AccessibleName = "Language";
+        language.DropDownHeight = 280;
         language.Dock = DockStyle.Top;
         language.Margin = new Padding(0, 12, 0, 0);
         language.BackColor = Card;
@@ -272,7 +282,11 @@ sealed class Setup : Form
                 e.Bounds, Foreground, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
             e.DrawFocusRectangle();
         };
-        language.SelectedIndexChanged += (sender, e) => { langIndex = language.SelectedIndex; Translate(); };
+        language.SelectedIndexChanged += (sender, e) => {
+            if (language.SelectedIndex < 0) return;
+            locale = LocaleIds[language.SelectedIndex];
+            Translate();
+        };
         header.Controls.Add(language, 1, 0);
         Add(body, header, 60);
         Add(body, Caption(subtitle, "", 10, Green), 32);
@@ -306,8 +320,10 @@ sealed class Setup : Form
         audio.BackColor = Card;
         Add(audio, Caption(audioTitle, "", 12, Foreground), 32);
         Add(audio, Caption(audioGuide, "", 10, Muted), 71);
-        Add(audio, Row(setupAudio, mixer, confirm, verify, diagnose), 46);
-        Add(body, audio, 164);
+        var audioButtons = Row(setupAudio, mixer, confirm, verify, diagnose);
+        audioButtons.WrapContents = true;
+        Add(audio, audioButtons, 92);
+        Add(body, audio, 210);
 
         Add(body, Caption(status, "", 10, Green), 38);
         progress.Dock = DockStyle.Fill;
@@ -317,7 +333,7 @@ sealed class Setup : Form
         details.ReadOnly = true;
         details.Multiline = true;
         details.ScrollBars = ScrollBars.Vertical;
-        details.AccessibleName = "Details / Detalles";
+        details.AccessibleName = "Details";
         Field(details);
         details.ForeColor = Muted;
         Add(body, details, 0);
@@ -351,30 +367,27 @@ sealed class Setup : Form
 
     void Translate()
     {
-        subtitle.Text = T("Jaxe Edition  ·  v1.3.1", "Edición Jaxe  ·  v1.3.1", "Edição Jaxe  ·  v1.3.1");
-        rootLabel.Text = T("Jaxe / LARP installation", "Instalación de Jaxe / LARP", "Pasta do Jaxe / LARP");
+        subtitle.Text = T("Jaxe Edition  ·  v1.4.0");
+        rootLabel.Text = T("Jaxe / LARP installation");
         root.AccessibleName = rootLabel.Text;
-        gameLabel.Text = T("Game folder  ·  auto-detected from jaxe.ini", "Carpeta del juego  ·  detectada desde jaxe.ini", "Pasta do GTA VI  ·  detectada via jaxe.ini");
+        gameLabel.Text = T("Game folder  ·  auto-detected from jaxe.ini");
         game.AccessibleName = gameLabel.Text;
-        browse.Text = browseGame.Text = T("Browse…", "Examinar…", "Procurar…");
-        detect.Text = T("Detect", "Detectar", "Detectar");
-        install.Text = T("Install", "Instalar", "Instalar");
-        update.Text = T("Update / Repair", "Actualizar / Reparar", "Atualizar / Reparar");
-        uninstall.Text = T("Uninstall", "Desinstalar", "Desinstalar");
-        audioTitle.Text = T("Spotify audio", "Audio de Spotify", "Áudio do Spotify");
-        audioGuide.Text = T(
-            "Play a track on This computer. Jaxe selects spatial or direct playback automatically. A silent alternate output enables spatial audio.",
-            "Reproduce una canción en Este equipo. Jaxe elige automáticamente la reproducción espacial o directa. Una salida alternativa silenciosa permite el audio espacial.",
-            "Reproduza uma faixa neste computador. O Jaxe escolhe entre reprodução espacial e direta. Uma saída alternativa silenciosa permite o áudio espacial.");
-        setupAudio.Text = T("Set up audio", "Configurar audio", "Configurar áudio");
-        mixer.Text = T("Open volume mixer", "Abrir mezclador", "Abrir mixer de volume");
-        confirm.Text = T("Confirm and test", "Confirmar y probar", "Confirmar e testar");
-        verify.Text = T("Test again", "Repetir prueba", "Testar de novo");
-        diagnose.Text = T("Diagnostics", "Diagnosticar", "Diagnóstico");
-        legal.Text = T("Licenses", "Licencias", "Licenças");
+        browse.Text = browseGame.Text = T("Browse…");
+        detect.Text = T("Detect");
+        install.Text = T("Install");
+        update.Text = T("Update / Repair");
+        uninstall.Text = T("Uninstall");
+        audioTitle.Text = T("Spotify audio");
+        audioGuide.Text = T("Tune to Spotify Radio to open Spotify and resume playback. A silent alternate output enables spatial audio.");
+        setupAudio.Text = T("Set up audio");
+        mixer.Text = T("Open volume mixer");
+        confirm.Text = T("Confirm and test");
+        verify.Text = T("Test again");
+        diagnose.Text = T("Diagnostics");
+        legal.Text = T("Licenses");
         status.Text = layout == null
-            ? T("Choose your Jaxe folder to begin.", "Elige la carpeta de Jaxe para comenzar.", "Escolha a pasta do Jaxe para começar.")
-            : T("Installation detected.", "Instalación detectada.", "Instalação detectada.");
+            ? T("Choose your Jaxe folder to begin.")
+            : T("Installation detected.");
         UpdateButtons();
     }
 
@@ -394,18 +407,17 @@ sealed class Setup : Form
             button.FlatAppearance.BorderColor = button.Enabled ? Green : Border;
         }
         if (layout == null) {
-            state.Text = T("Select the folder that contains LARP or its bin folder.",
-                           "Selecciona la carpeta que contiene LARP o su carpeta bin.");
+            state.Text = T("Select the folder that contains Jaxe or its bin folder.");
             state.ForeColor = Muted;
             return;
         }
         state.ForeColor = Green;
         var folder = Same(layout.mods, Path.Combine(layout.root, "bin", "mods")) ? Path.Combine("bin", "mods") : "mods";
         state.Text = folder + "   ·   " +
-            (layout.viceHook ? T("ViceHook found", "ViceHook detectado", "ViceHook encontrado")
-                             : T("ViceHook will be installed", "ViceHook se instalará automáticamente", "ViceHook será instalado")) +
-            "   ·   " + (layout.installed ? T("Spotify Radio installed", "Spotify Radio instalado", "Spotify Radio instalado")
-                                         : T("Spotify Radio absent", "Spotify Radio sin instalar", "Spotify Radio não instalado"));
+            (layout.viceHook ? T("ViceHook found")
+                             : T("ViceHook will be installed")) +
+            "   ·   " + (layout.installed ? T("Spotify Radio installed")
+                                         : T("Spotify Radio absent"));
     }
 
     static bool Same(string left, string right) { return String.Equals(left, right, StringComparison.OrdinalIgnoreCase); }
@@ -414,7 +426,7 @@ sealed class Setup : Form
     {
         using (var dialog = new FolderBrowserDialog {
             ShowNewFolderButton = false,
-            Description = T("Choose an existing folder.", "Elige una carpeta existente.")
+            Description = T("Choose an existing folder.")
         }) {
             if (Directory.Exists(current)) dialog.SelectedPath = current;
             return dialog.ShowDialog(this) == DialogResult.OK ? dialog.SelectedPath : null;
@@ -507,7 +519,7 @@ sealed class Setup : Form
     async Task Detect()
     {
         if (busy) return;
-        Begin(T("Looking for Jaxe / LARP…", "Buscando Jaxe / LARP…", "Procurando Jaxe / LARP…"));
+        Begin(T("Looking for Jaxe / LARP…"));
         try {
             var found = await Task.Run((Func<string[]>)FindInstallations);
             if (found.Length == 1) SetRoot(found[0]);
@@ -515,7 +527,7 @@ sealed class Setup : Form
                 string chosen = ChooseInstallation(found);
                 if (chosen != null) SetRoot(chosen);
             } else {
-                status.Text = T("Jaxe was not detected. Select its folder using Browse.", "No se detectó Jaxe. Selecciona su carpeta con Examinar.", "Jaxe não detectado. Selecione a pasta usando Procurar.");
+                status.Text = T("Jaxe was not detected. Select its folder using Browse.");
                 return;
             }
             await LoadLayout();
@@ -531,7 +543,7 @@ sealed class Setup : Form
             var list = new ListBox {Dock = DockStyle.Fill, BackColor = Card, ForeColor = Foreground};
             list.Items.AddRange(found);
             list.SelectedIndex = 0;
-            var accept = new Button {Text = T("Select", "Elegir"), DialogResult = DialogResult.OK, Dock = DockStyle.Bottom};
+            var accept = new Button {Text = T("Select"), DialogResult = DialogResult.OK, Dock = DockStyle.Bottom};
             Style(accept, true);
             dialog.Controls.Add(list);
             dialog.Controls.Add(accept);
@@ -580,7 +592,7 @@ sealed class Setup : Form
             if (showInvalid) ShowError(new InvalidOperationException("Jaxe/LARP executable was not found."));
             return;
         }
-        Begin(T("Checking the installation…", "Comprobando la instalación…", "Verificando a instalação…"));
+        Begin(T("Checking the installation…"));
         try { await LoadLayout(); }
         catch (Exception error) { ShowError(error); }
         finally { End(); }
@@ -597,23 +609,22 @@ sealed class Setup : Form
         if (layout.installed || !manualGame) game.Text = layout.game ?? "";
         changing = false;
         if (report) status.Text = layout.viceHook
-            ? T("Installation detected.", "Instalación detectada.")
-            : T("Install ViceHook before installing or updating the mod.", "Instala ViceHook antes de instalar o actualizar el mod.");
+            ? T("Installation detected.")
+            : T("ViceHook will be installed");
     }
 
     async Task Operate(string action)
     {
         if (busy || layout == null) return;
         if (action == "uninstall" && MessageBox.Show(this,
-            T("Remove Spotify Radio and restore the original game resources?", "¿Desinstalar Spotify Radio y restaurar los recursos originales?"),
+            T("Remove Spotify Radio and restore the original game resources?"),
             uninstall.Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
         if (action == "audio" && MessageBox.Show(this,
-            T("Confirm only if Spotify is playing on a separate output that you cannot physically hear.",
-              "Confirma solo si Spotify está reproduciendo en una salida separada que no se escucha físicamente."),
+            T("Confirm only if Spotify is playing on a separate output that you cannot physically hear."),
             confirm.Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
         string selected = layout.root;
         string gameFolder = action == "install" ? game.Text.Trim() : null;
-        Begin(T("Preparing…", "Preparando…"));
+        Begin(T("Preparing…"));
         bool previewStarted = action == "verify-audio";
         if (action == "audio" || previewStarted) lastPreview = null;
         try {
@@ -627,20 +638,18 @@ sealed class Setup : Form
             details.Text = result;
             await LoadLayout(false);
             switch (action) {
-                case "install": status.Text = T("Installed! Open Spotify and Jaxe to use Spotify Radio.", "¡Instalado! Abre Spotify y Jaxe para usar Spotify Radio.", "Instalado! Basta abrir o Spotify e o Jaxe para usar a rádio."); break;
-                case "update": status.Text = T("Updated / Repaired. Your configuration was preserved.", "Actualizado / Reparado. Se conservó tu configuración.", "Atualizado / Reparado! Suas configurações foram mantidas."); break;
-                case "uninstall": status.Text = T("Uninstalled. Original game resources were restored.", "Desinstalado. Se restauraron los recursos originales.", "Desinstalado. Arquivos originais do jogo restaurados."); break;
+                case "install": status.Text = T("Installed. Open Jaxe and tune to Spotify Radio."); break;
+                case "update": status.Text = T("Updated / Repaired. Your configuration was preserved."); break;
+                case "uninstall": status.Text = T("Uninstalled. Original game resources were restored."); break;
                 default:
                     RememberPreview(result);
                     bool heard = MessageBox.Show(this,
-                        T("Did you hear your Spotify song through your usual speakers or headphones?",
-                          "¿Oíste tu canción de Spotify por tus altavoces o auriculares habituales?",
-                          "Você ouviu sua música do Spotify pelos seus fones ou caixas de som normais?"),
+                        T("Did you hear your Spotify song through your usual speakers or headphones?"),
                         verify.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
                     if (lastPreview != null) lastPreview["heard"] = heard;
                     status.ForeColor = heard ? Green : Warning;
-                    status.Text = heard ? T("Audio test passed. You can open Jaxe!", "Prueba de audio superada. ¡Ya puedes abrir Jaxe!", "Teste de áudio aprovado! Já pode abrir o Jaxe!")
-                                        : T("Check headphone or speaker volume and repeat the test.", "Revisa el volumen de tus auriculares o altavoces y repite la prueba.", "Verifique o volume do fone/caixa de som e repita o teste.");
+                    status.Text = heard ? T("Audio test passed. You can open Jaxe!")
+                                        : T("Check headphone or speaker volume and repeat the test.");
                     break;
             }
         } catch (Exception error) {
@@ -668,21 +677,21 @@ sealed class Setup : Form
     string AudioAdvice(int code)
     {
         switch (code) {
-            case 0: return T("Spotify is using the confirmed output. Run the playback test.", "Spotify usa la salida confirmada. Ejecuta la prueba de reproducción.");
-            case 20: return T("Connect your usual speakers or headphones and select them in Windows Sound settings.", "Conecta tus altavoces o auriculares y selecciónalos como salida en Windows.");
-            case 21: return T("Windows audio could not be inspected. Check that your outputs are connected and rescan.", "No se pudo consultar el audio de Windows. Comprueba las conexiones y vuelve a detectar.");
-            case 22: return T("Open Spotify desktop and play a song on This computer.", "Abre Spotify de escritorio y reproduce una canción en Este equipo.");
-            case 23: return T("Play a song on This computer and make sure Spotify is not paused.", "Reproduce una canción en Este equipo y comprueba que Spotify no esté en pausa.");
-            case 24: return T("Assign only Spotify to an alternate output in the mixer, then scan again.", "Asigna solo Spotify a una salida alternativa en el mezclador y vuelve a detectar.");
-            case 25: return T("Verify the alternate output is physically silent, then choose Confirm and test.", "Comprueba que la salida alternativa no se oiga físicamente y pulsa Confirmar y probar.");
-            case 26: return T("Keep Spotify on one silent alternate output and confirm it again.", "Deja Spotify en una sola salida alternativa silenciosa y vuelve a confirmarla.");
-            case 28: return T("Connect a separate silent output before setting up Spotify Radio.", "Conecta una salida alternativa silenciosa antes de configurar Spotify Radio.");
-            case 30: return T("Spotify capture failed. Check playback, Windows audio support and export diagnostics if it persists.", "Falló la captura de Spotify. Comprueba la reproducción y el audio de Windows. Si persiste, exporta un diagnóstico.");
-            case 31: return T("The playback device failed. Select your usual Windows output and retry.", "Falló la salida de reproducción. Selecciona tu salida habitual de Windows y reintenta.");
-            case 32: return T("The audio route changed during the test. Rescan and repeat setup.", "La ruta de audio cambió durante la prueba. Vuelve a detectarla y configurar el audio.");
-            case 33: return T("Play a song locally and raise the volume inside Spotify, then test again.", "Reproduce una canción en Spotify, sube el volumen de su reproductor y vuelve a probar.", "Reproduza uma música no computador, aumente o volume dentro do Spotify e repita o teste.");
-            case 34: return T("Spotify was captured, but Windows did not play the test. Check the main output.", "Se capturó Spotify, pero Windows no reprodujo la prueba. Revisa la salida principal.");
-            default: return T("Audio check failed. See the details or export a diagnostic report.", "Falló la comprobación de audio. Revisa los detalles o exporta un diagnóstico.");
+            case 0: return T("Spotify is using the confirmed output. Run the playback test.");
+            case 20: return T("Connect your usual speakers or headphones and select them in Windows Sound settings.");
+            case 21: return T("Windows audio could not be inspected. Check that your outputs are connected and rescan.");
+            case 22: return T("Open Spotify desktop and play a song on This computer.");
+            case 23: return T("Play a song on This computer and make sure Spotify is not paused.");
+            case 24: return T("Assign only Spotify to an alternate output in the mixer, then scan again.");
+            case 25: return T("Verify the alternate output is physically silent, then choose Confirm and test.");
+            case 26: return T("Keep Spotify on one silent alternate output and confirm it again.");
+            case 28: return T("Connect a separate silent output to configure spatial audio.");
+            case 30: return T("Spotify capture failed. Check playback, Windows audio support and export diagnostics if it persists.");
+            case 31: return T("The playback device failed. Select your usual Windows output and retry.");
+            case 32: return T("The audio route changed during the test. Rescan and repeat setup.");
+            case 33: return T("Play a song locally and raise the volume inside Spotify, then test again.");
+            case 34: return T("Spotify was captured, but Windows did not play the test. Check the main output.");
+            default: return T("Audio check failed. See the details or export a diagnostic report.");
         }
     }
 
@@ -690,23 +699,23 @@ sealed class Setup : Form
     {
         if (busy || layout == null) return;
         string selected = layout.root;
-        Begin(T("Detecting Spotify and Windows outputs…", "Detectando Spotify y las salidas de Windows…"));
+        Begin(T("Detecting Spotify and Windows outputs…"));
         try {
             string result = await Task.Run(() => engine.Run("scan-audio", selected, null, null));
             var summary = new List<string>();
             foreach (var line in result.Split(new[]{'\n'}, StringSplitOptions.RemoveEmptyEntries)) {
                 string[] device = line.TrimEnd('\r').Split(new[]{'\t'}, 4);
                 if (device.Length != 4 || device[0] != "Device") continue;
-                string role = device[1] == "main" ? T("Windows main output", "Salida principal de Windows")
-                    : device[1] == "output" ? T("Mod playback output", "Salida del mod")
-                    : device[1] == "alternate" ? T("Possible alternate", "Posible alternativa")
-                    : T("Reserved by Windows", "Reservada por Windows");
+                string role = device[1] == "main" ? T("Windows main output")
+                    : device[1] == "output" ? T("Mod playback output")
+                    : device[1] == "alternate" ? T("Possible alternate")
+                    : T("Reserved by Windows");
                 summary.Add(role + " · " + device[3] +
-                    (device[2] == "1" ? T(" [Spotify is using this]", " [Spotify usa esta salida]") : ""));
+                    (device[2] == "1" ? T(" [Spotify is using this]") : ""));
             }
             bool running = result.Contains("Route spotify=1 ");
-            summary.Insert(0, running ? T("Spotify desktop is open.", "Spotify de escritorio está abierto.")
-                                       : T("Spotify desktop is not detected.", "Spotify de escritorio no está detectado."));
+            summary.Insert(0, running ? T("Spotify desktop is open.")
+                                       : T("Spotify desktop is not detected."));
             details.Lines = summary.ToArray();
             var checks = AudioResults(result);
             int code = checks.Count == 0 ? 21 : Int32.Parse(checks[checks.Count-1].Groups[1].Value, CultureInfo.InvariantCulture);
@@ -720,13 +729,13 @@ sealed class Setup : Form
     {
         if (busy || layout == null) return;
         using (var dialog = new SaveFileDialog {
-            Title = T("Save privacy-filtered diagnostics", "Guardar diagnóstico sin datos personales"),
+            Title = T("Save privacy-filtered diagnostics"),
             Filter = "JSON (*.json)|*.json", FileName = "SpotifyRadio-diagnostics.json",
             RestoreDirectory = true
         }) {
             if (dialog.ShowDialog(this) != DialogResult.OK) return;
             string selected = layout.root;
-            Begin(T("Collecting diagnostic signals…", "Recopilando señales de diagnóstico…"));
+            Begin(T("Collecting diagnostic signals…"));
             try {
                 string report = await Task.Run(() => engine.Run("diagnose", selected, null, null));
                 // Node emits an allowlisted report. Add only the numeric outcome of this window's test.
@@ -735,8 +744,8 @@ sealed class Setup : Form
                         new JavaScriptSerializer().Serialize(lastPreview) + "\n}\n";
                 new JavaScriptSerializer().DeserializeObject(report);
                 File.WriteAllText(dialog.FileName, report, new UTF8Encoding(false));
-                status.Text = T("Diagnostic report saved. You can share the JSON file.", "Diagnóstico guardado. Puedes compartir el archivo JSON.");
-                details.Text = T("The report contains technical status and counters only.", "El informe contiene solo estados técnicos y contadores.");
+                status.Text = T("Diagnostic report saved. You can share the JSON file.");
+                details.Text = T("The report contains technical status and counters only.");
             } catch (Exception error) { ShowError(error); }
             finally { End(); }
         }
@@ -745,11 +754,11 @@ sealed class Setup : Form
     void ShowStage(string stage)
     {
         switch (stage) {
-            case "checks": status.Text = T("Checking files and backups…", "Verificando archivos y respaldos…"); break;
-            case "resources": status.Text = T("Preparing game resource copies…", "Preparando copias de los recursos…"); break;
-            case "files": status.Text = T("Updating mod files…", "Actualizando los archivos del mod…"); break;
-            case "restore": status.Text = T("Restoring the originals…", "Restaurando los originales…"); break;
-            case "audio": status.Text = T("Checking Spotify output…", "Comprobando la salida de Spotify…"); break;
+            case "checks": status.Text = T("Checking files and backups…"); break;
+            case "resources": status.Text = T("Preparing game resource copies…"); break;
+            case "files": status.Text = T("Updating mod files…"); break;
+            case "restore": status.Text = T("Restoring the originals…"); break;
+            case "audio": status.Text = T("Checking Spotify output…"); break;
         }
     }
 
@@ -760,18 +769,31 @@ sealed class Setup : Form
         string message = error.Message;
         var checks = AudioResults(message);
         if (checks.Count > 0) status.Text = AudioAdvice(Int32.Parse(checks[checks.Count-1].Groups[1].Value, CultureInfo.InvariantCulture));
-        else if (message.Contains("Close Jaxe") || message.Contains("Close LARP")) status.Text = T("Close Jaxe/LARP and its helpers, then retry. You can leave Spotify open.", "Cierra Jaxe/LARP y sus auxiliares. Puedes dejar Spotify abierto.", "Feche o Jaxe e os auxiliares, depois tente novamente. Pode deixar o Spotify aberto.");
-        else if (message.Contains("output") || message.Contains("Audio route")) status.Text = T("Spotify output could not be verified. Check the mixer and try again.", "No se pudo verificar la salida de Spotify. Revisa el mezclador y vuelve a intentar.", "Não foi possível verificar a saída do Spotify. Confira o mixer e tente de novo.");
+        else if (message.Contains("Close Jaxe") || message.Contains("Close LARP")) status.Text = T("Close Jaxe/LARP and its helpers, then retry. You can leave Spotify open.");
+        else if (message.Contains("output") || message.Contains("Audio route")) status.Text = T("Spotify output could not be verified. Check the mixer and try again.");
         else if (message.Contains("Unsupported") || message.Contains("Original backup") || message.Contains("resource"))
-            status.Text = T("The game resources or backups did not pass verification. See details.", "Los recursos del juego o sus respaldos no pasaron la verificación. Revisa los detalles.", "Os arquivos do jogo ou backups falharam na verificação. Veja os detalhes.");
-        else if (message.Contains("ViceHook.dll")) status.Text = T("ViceHook is missing from the selected mods folder.", "Falta ViceHook en la carpeta de mods seleccionada.", "ViceHook.dll não encontrado na pasta mods selecionada.");
-        else if (message.Contains("executable")) status.Text = T("Select the Jaxe root containing jaxe.exe or bin\\jaxe.exe.", "Selecciona la raíz de Jaxe que contiene jaxe.exe o bin\\jaxe.exe.", "Selecione a pasta raiz do Jaxe (contendo jaxe.exe ou bin\\jaxe.exe).");
-        else if (message.Contains("game folder") || message.Contains("game-dir.txt")) status.Text = T("Select the GTA VI game folder and try again.", "Selecciona la carpeta del juego y vuelve a intentar.", "Selecione a pasta do GTA VI e tente novamente.");
-        else status.Text = T("The operation could not finish. See details below.", "La operación no se completó. Consulta los detalles.");
+            status.Text = T("The game resources or backups did not pass verification. See details.");
+        else if (message.Contains("ViceHook.dll")) status.Text = T("ViceHook is missing from the selected mods folder.");
+        else if (message.Contains("executable")) status.Text = T("Select the Jaxe root containing jaxe.exe or bin\\jaxe.exe.");
+        else if (message.Contains("game folder") || message.Contains("game-dir.txt")) status.Text = T("Select the GTA VI game folder and try again.");
+        else status.Text = T("The operation could not finish. See details below.");
     }
 
     static int SelfTest()
     {
+        var english = Translations["en"];
+        foreach (var id in LocaleIds) {
+            Dictionary<string, string> messages;
+            if (!Translations.TryGetValue(id, out messages) || messages.Count != english.Count ||
+                english.Keys.Any(key => !messages.ContainsKey(key) || String.IsNullOrWhiteSpace(messages[key]))) return 14;
+        }
+        using (var form = new Setup()) {
+            if (form.locale != "en" || form.install.Text != "Install" || form.language.Items.Count != LocaleIds.Length) return 15;
+            for (int index = 0; index < LocaleIds.Length; ++index) {
+                form.language.SelectedIndex = index;
+                if (form.install.Text != Translations[LocaleIds[index]]["Install"] || form.locale != LocaleIds[index]) return 16;
+            }
+        }
         using (var driver = new Engine()) {
             string path = Path.Combine(Path.GetTempPath(), "Spotify setup test " + Guid.NewGuid().ToString("N"));
             var bin = Path.Combine(path, "bin");
