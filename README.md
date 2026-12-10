@@ -10,11 +10,12 @@ Ouça o **Spotify Desktop** diretamente pela estação de rádio nativa do jogo 
 
 ---
 
-## Instalação Rápida (Qualquer PC)
+## Instalação Rápida (Qualquer PC — 100% Portátil)
 
-1. Baixe o ZIP mais recente na aba **Releases** e extraia em qualquer pasta.
+1. Baixe apenas o **`JaxeSpotifyRadioSetup.exe`** na aba **Releases** (ele já é **portátil / autossuficiente** e embute Node.js, verificador de áudio e todos os arquivos do mod — **não precisa baixar nem extrair o ZIP**).
+   > *(Opcional)* Se preferir rodar via terminal/`.bat`, baixe o `Jaxe-SpotifyRadio-v1.2.0.zip`, extraia e execute `Instalar-JaxeSpotifyRadio.bat`.
 2. Feche o **Jaxe** / GTA VI.
-3. Abra **`JaxeSpotifyRadioSetup.exe`** (ou dê dois cliques em **`Instalar-JaxeSpotifyRadio.bat`**).
+3. Abra **`JaxeSpotifyRadioSetup.exe`**.
 4. O instalador detecta automaticamente a pasta do Jaxe e a pasta do jogo (`jaxe.ini`). Clique em **Instalar**.
 5. **Configurar Áudio (necessário na primeira vez)**:
    - Abra o **Spotify Desktop** e toque uma música em **Este computador**.
