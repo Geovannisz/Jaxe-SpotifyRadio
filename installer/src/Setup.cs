@@ -360,11 +360,11 @@ sealed class Setup : Form
         install.Text = T("Install", "Instalar", "Instalar");
         update.Text = T("Update / Repair", "Actualizar / Reparar", "Atualizar / Reparar");
         uninstall.Text = T("Uninstall", "Desinstalar", "Desinstalar");
-        audioTitle.Text = T("Spotify audio", "Audio de Spotify", "Áudio do Spotify");
+        audioTitle.Text = T("Spotify audio (Automatic)", "Audio de Spotify (Automático)", "Áudio do Spotify (Automático)");
         audioGuide.Text = T(
-            "Close Jaxe and play Spotify on This computer. Check your outputs, then use the mixer to move only Spotify to a physically silent alternative. Keep Jaxe on your usual output. Confirm and listen to the short test before opening Jaxe.",
-            "Cierra Jaxe y reproduce Spotify en Este equipo. Revisa tus salidas y usa el mezclador para asignar solo Spotify a una alternativa que no se oiga físicamente. Deja Jaxe en su salida habitual. Confirma y escucha la prueba breve antes de abrir Jaxe.",
-            "Feche o Jaxe e toque uma música no Spotify (Neste computador). Use o mixer do Windows para mover APENAS o Spotify para uma saída silenciosa. Deixe o Jaxe na sua saída normal. Confirme e ouça o teste antes de abrir o Jaxe.");
+            "Automatic routing is enabled: when Jaxe runs, Spotify is temporarily routed and restored automatically when you exit. No manual mixer changes needed.",
+            "El enrutamiento automático está activo: al abrir Jaxe, Spotify se redirige temporalmente y se restaura al salir. No necesitas tocar el mezclador.",
+            "O roteamento automático está ativo: ao abrir o Jaxe, o mod gerencia o áudio do Spotify sozinho e restaura tudo ao sair. Não precisa mexer no mixer.");
         setupAudio.Text = T("Set up audio", "Configurar audio", "Configurar áudio");
         mixer.Text = T("Open volume mixer", "Abrir mezclador", "Abrir mixer de volume");
         confirm.Text = T("Confirm and test", "Confirmar y probar", "Confirmar e testar");
@@ -625,7 +625,7 @@ sealed class Setup : Form
             details.Text = result;
             await LoadLayout(false);
             switch (action) {
-                case "install": status.Text = T("Installed. Configure Spotify audio before opening Jaxe.", "Instalado. Configura el audio de Spotify antes de abrir Jaxe.", "Instalado! Configure o áudio do Spotify antes de abrir o Jaxe."); break;
+                case "install": status.Text = T("Installed! Open Spotify and Jaxe to use Spotify Radio.", "¡Instalado! Abre Spotify y Jaxe para usar Spotify Radio.", "Instalado! Basta abrir o Spotify e o Jaxe para usar a rádio."); break;
                 case "update": status.Text = T("Updated / Repaired. Your configuration was preserved.", "Actualizado / Reparado. Se conservó tu configuración.", "Atualizado / Reparado! Suas configurações foram mantidas."); break;
                 case "uninstall": status.Text = T("Uninstalled. Original game resources were restored.", "Desinstalado. Se restauraron los recursos originales.", "Desinstalado. Arquivos originais do jogo restaurados."); break;
                 default:
