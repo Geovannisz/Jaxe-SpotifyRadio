@@ -247,6 +247,7 @@ int checkSpotifyRoute(AudioRouting& routing, SpatialBridge* spatial, HANDLE game
         return 3;
     }
     const DWORD spotify = endpoints.targetProcess;
+    routing.ensureSinkMuted(endpoints.sink);
     previousStatus = 0;
     logMixFormat(*devices.Get(), endpoints.output, "output");
     logMixFormat(*devices.Get(), endpoints.sink, "alternate");
