@@ -100,7 +100,6 @@ public:
         state.renderDevices = count;
 
         std::wstring firstSafe;
-        std::wstring firstAlternative;
         std::vector<std::pair<std::wstring, DWORD>> sessions;
         for (UINT i = 0; i < count; ++i) {
             ComPtr<IMMDevice> device;
@@ -120,13 +119,10 @@ public:
             if (trusted) {
                 if (firstSafe.empty() || id < firstSafe) firstSafe = id;
                 if (session) state.sink = id;
-            } else if (alternative && manualSink_.empty()) {
-                if (firstAlternative.empty() || id < firstAlternative) firstAlternative = id;
-                if (session && state.sink.empty()) state.sink = id;
             }
             if (session) sessions.emplace_back(std::move(id), session);
         }
-        if (state.sink.empty()) state.sink = !firstSafe.empty() ? firstSafe : firstAlternative;
+        if (state.sink.empty()) state.sink = firstSafe;
         if (sessions.size() == 1 && sessions.front().first != state.output &&
             std::find(defaults.begin(), defaults.end(), sessions.front().first) == defaults.end()) {
             state.observedAlternative = sessions.front().first;
@@ -138,13 +134,6 @@ public:
         }
         state.sessionsComplete = true;
         return state;
-    }
-
-    void ensureSinkMuted(const std::wstring& sink) {
-        if (manualSink_.empty() && setDeviceMute(sink, TRUE)) {
-            sink_ = sink;
-            sinkMutedByUs_ = true;
-        }
     }
 
     bool redirect(DWORD pid, const std::wstring& sink) {
@@ -175,7 +164,6 @@ public:
                 return false;
             }
         }
-        if (setDeviceMute(sink, TRUE)) sinkMutedByUs_ = true;
         return true;
     }
 
@@ -196,10 +184,6 @@ public:
             }
         }
         if (!changed_) {
-            if (sinkMutedByUs_ && !sink_.empty()) {
-                setDeviceMute(sink_, FALSE);
-                sinkMutedByUs_ = false;
-            }
             DeleteFileW(journal_.c_str());
         } else if (!reportedRecovery_) {
             std::printf("Spotify route restoration pending. Recovery can resume once Spotify is running again.\n");
@@ -317,20 +301,6 @@ private:
         return SUCCEEDED(result);
     }
 
-    static bool setDeviceMute(const std::wstring& deviceId, BOOL mute) {
-        if (deviceId.empty()) return false;
-        ComPtr<IMMDeviceEnumerator> devices;
-        if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&devices)))) return false;
-        ComPtr<IMMDevice> device;
-        if (FAILED(devices->GetDevice(deviceId.c_str(), &device))) return false;
-        ComPtr<IAudioEndpointVolume> volume;
-        if (FAILED(device->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, nullptr,
-                                    reinterpret_cast<void**>(volume.GetAddressOf())))) return false;
-        BOOL currentlyMuted = FALSE;
-        if (SUCCEEDED(volume->GetMute(&currentlyMuted)) && currentlyMuted == mute) return false;
-        return SUCCEEDED(volume->SetMute(mute, nullptr));
-    }
-
     std::wstring manualSink_, manualOutput_, target_, sink_, image_, journal_;
     std::array<std::wstring, 2> original_;
     ComPtr<IUnknown> policy_;
@@ -339,5 +309,4 @@ private:
     bool allowUnmuted_ = false;
     bool recoveryInvalid_ = false;
     bool reportedRecovery_ = false;
-    bool sinkMutedByUs_ = false;
 };

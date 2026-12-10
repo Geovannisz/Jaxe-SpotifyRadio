@@ -29,5 +29,6 @@ cl /nologo /W4 /EHsc /std:c++17 /O2 /MT /LD "%SOURCES%\radio-trial\RadioTrial.cp
 cl /nologo /W4 /EHsc /std:c++17 /O2 /MT "%SOURCES%\spatial-radio\SpatialAudio.cpp" /link /OUT:mods\SpotifySpatialAudio.exe /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup xaudio2.lib mmdevapi.lib ole32.lib runtimeobject.lib || exit /b 1
 "%DOTNETFX%\csc.exe" /nologo /warnaserror /target:winexe /optimize+ /platform:x64 /out:mods\SpotifyRadioMetadata.exe "/r:%WINMD%" "/r:%DOTNETFX%\System.Runtime.dll" "/r:%DOTNETFX%\System.Runtime.WindowsRuntime.dll" "/r:%DOTNETFX%\System.Runtime.InteropServices.WindowsRuntime.dll" "%SOURCES%\radio-trial\RadioDesktop.cs" || exit /b 1
 copy /y "..\config\SpotifyRadio.ini" "mods\SpotifyRadio.ini" >nul || exit /b 1
-start "" /wait "mods\SpotifyRadioMetadata.exe" --self-test
-exit /b %ERRORLEVEL%
+start "" /wait "mods\SpotifyRadioMetadata.exe" --self-test || exit /b 1
+start "" /wait "mods\SpotifySpatialAudio.exe" --self-test-spatial || exit /b 1
+exit /b 0

@@ -28,11 +28,12 @@ export function diagnosticReport({snapshot, spatial, metadata, viceHook, loader,
     const route = /^Route spotify=([01]) devices=([0-9]{1,4}) alternatives=([0-9]{1,4}) spotifyOnSink=([01]) otherSpotify=([01])$/m.exec(snapshot);
     const check = /^AudioCheck status=([0-9]{1,3}) hr=([0-9a-f]{8}) played=([0-9]{1,16})$/mi.exec(snapshot);
     const playback = [...spatial.matchAll(/^Spotify WASAPI -> XAudio2: hr=([0-9a-f]{8}) capture=([0-9]{1,12}) output=([0-9]{1,12})(?= |\r?$)/gmi)].at(-1);
+    const input = [...spatial.matchAll(/^\[diag\] input_rms_dbfs=(-?[0-9]+\.[0-9]+) input_peak_dbfs=(-?[0-9]+\.[0-9]+) signal=(silent|low|normal)\r?$/gm)].at(-1);
     const loaderErrors = [...loader.matchAll(/SpotifyRadioTrial[^\r\n]{0,100}(?:Windows error|code[=: ]+)\s*([0-9]{1,5})(?![0-9])/gi)]
         .slice(-12).map(result => Number(result[1]));
     return {
         format: 'spotify-radio-setup-diagnostics/1',
-        setup: '1.1.3-experimental',
+        setup: '1.3.0',
         managedInstallation: installed,
         viceHookPresent,
         audio: {
@@ -48,6 +49,9 @@ export function diagnosticReport({snapshot, spatial, metadata, viceHook, loader,
             runtimeWaitingForSpotify: spatial.includes('Waiting for an exclusive Spotify session'),
             routeAbortCount: matches(spatial, /\[diag\] route_abort /g),
             captureFailures: matches(spatial, /WASAPI GetBuffer failed/g),
+            lastInputRmsDbfs: input ? Number(input[1]) : null,
+            lastInputPeakDbfs: input ? Number(input[2]) : null,
+            lastInputSignal: input ? input[3] : null,
             lastCaptureHresult: playback ? playback[1] : null,
             lastCapturedPackets: playback ? Number(playback[2]) : null,
             lastSubmittedPackets: playback ? Number(playback[3]) : null,

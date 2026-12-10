@@ -3,12 +3,27 @@
 #include "SpatialSettings.h"
 
 namespace spotify_radio {
+inline constexpr float minimumSignalRms = 8.0f / 32768.0f;
+inline constexpr float lowSignalRms = 0.01f;
+
+inline float decibels(float amplitude) {
+    return 20.0f * std::log10((std::max)(amplitude, 0.000001f));
+}
+
+struct SignalLevel {
+    float peak = 0;
+    double energy = 0;
+    unsigned samples = 0;
+
+    float rms() const { return samples ? static_cast<float>(std::sqrt(energy / samples)) : 0; }
+};
+
 class SpatialProcessor {
 public:
     explicit SpatialProcessor(SpatialSettings config) : settings(config),
         lowPass(1.0f - std::exp(-6.2831853f * settings.cutoff / 44100.0f)) {}
 
-    bool render(const short* input, short* output, unsigned frames, StereoGain gain, LONG mode) {
+    bool render(const short* input, short* output, unsigned frames, StereoGain gain, LONG mode, SignalLevel* level = nullptr) {
         if (!frames) return false;
         const float volume = ((mode & 1) ? settings.interior : settings.exterior) * settings.radioVolume;
         const float duck = (mode & 4) ? settings.cinematic : ((mode & 2) ? settings.dialogue : 1.0f);
@@ -27,14 +42,18 @@ public:
                 energy += sample * sample;
             }
         }
+        if (level) *level = {peak, energy, 2 * frames};
         const float seconds = frames / 44100.0f;
         const float blockPower = static_cast<float>(energy / (2 * frames));
-        if (blockPower > 0.0001f) {
+        float norm = 1.0f;
+        if (settings.targetRms > 0 && blockPower >= minimumSignalRms * minimumSignalRms) {
             if (power <= 0) power = blockPower;
-            power += (1.0f - std::exp(-seconds / 4.0f)) * (blockPower - power);
+            const float response = blockPower > power ? 0.15f : 4.0f;
+            power += (1.0f - std::exp(-seconds / response)) * (blockPower - power);
+            // Bound attenuation as well as boost. The peak limiter below still applies to each block.
+            constexpr float maxBoost = 96.0f;
+            norm = std::clamp(settings.targetRms / std::sqrt(power), 0.55f, maxBoost);
         }
-        const float norm = settings.targetRms > 0 && power > 0
-            ? std::clamp(settings.targetRms / std::sqrt(power), 0.55f, 1.45f) : 1.0f;
         const float blend = 1.0f - std::exp(-seconds * 1000.0f / settings.fadeMs);
         const StereoGain next{previous.left + (gain.left - previous.left) * blend,
                               previous.right + (gain.right - previous.right) * blend};

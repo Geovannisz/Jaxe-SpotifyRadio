@@ -17,8 +17,9 @@ using Microsoft.Win32;
 
 [assembly: AssemblyProduct("Spotify Radio Installer")]
 [assembly: AssemblyTitle("Spotify Radio Installer")]
-[assembly: AssemblyVersion("1.1.3.0")]
-[assembly: AssemblyInformationalVersion("1.1.3-experimental")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyInformationalVersion("1.3.0")]
 
 sealed class Engine : IDisposable
 {
@@ -350,7 +351,7 @@ sealed class Setup : Form
 
     void Translate()
     {
-        subtitle.Text = T("Jaxe Edition  ·  v1.2.0", "Edición Jaxe  ·  v1.2.0", "Edição Jaxe  ·  v1.2.0");
+        subtitle.Text = T("Jaxe Edition  ·  v1.3.0", "Edición Jaxe  ·  v1.3.0", "Edição Jaxe  ·  v1.3.0");
         rootLabel.Text = T("Jaxe / LARP installation", "Instalación de Jaxe / LARP", "Pasta do Jaxe / LARP");
         root.AccessibleName = rootLabel.Text;
         gameLabel.Text = T("Game folder  ·  auto-detected from jaxe.ini", "Carpeta del juego  ·  detectada desde jaxe.ini", "Pasta do GTA VI  ·  detectada via jaxe.ini");
@@ -360,11 +361,11 @@ sealed class Setup : Form
         install.Text = T("Install", "Instalar", "Instalar");
         update.Text = T("Update / Repair", "Actualizar / Reparar", "Atualizar / Reparar");
         uninstall.Text = T("Uninstall", "Desinstalar", "Desinstalar");
-        audioTitle.Text = T("Spotify audio (Automatic)", "Audio de Spotify (Automático)", "Áudio do Spotify (Automático)");
+        audioTitle.Text = T("Spotify audio", "Audio de Spotify", "Áudio do Spotify");
         audioGuide.Text = T(
-            "Automatic routing is enabled: when Jaxe runs, Spotify is temporarily routed and restored automatically when you exit. No manual mixer changes needed.",
-            "El enrutamiento automático está activo: al abrir Jaxe, Spotify se redirige temporalmente y se restaura al salir. No necesitas tocar el mezclador.",
-            "O roteamento automático está ativo: ao abrir o Jaxe, o mod gerencia o áudio do Spotify sozinho e restaura tudo ao sair. Não precisa mexer no mixer.");
+            "Play a track on This computer. Automatic routing uses a separate, already-muted output. Use the mixer to assign a dedicated output when needed.",
+            "Reproduce una canción en Este equipo. El enrutamiento automático usa una salida separada y ya silenciada. Si hace falta, asigna una salida dedicada en el mezclador.",
+            "Reproduza uma faixa neste computador. O modo automático usa uma saída separada que já esteja silenciada. Se precisar, atribua uma saída dedicada pelo mixer.");
         setupAudio.Text = T("Set up audio", "Configurar audio", "Configurar áudio");
         mixer.Text = T("Open volume mixer", "Abrir mezclador", "Abrir mixer de volume");
         confirm.Text = T("Confirm and test", "Confirmar y probar", "Confirmar e testar");
@@ -679,7 +680,7 @@ sealed class Setup : Form
             case 30: return T("Spotify capture failed. Check playback, Windows audio support and export diagnostics if it persists.", "Falló la captura de Spotify. Comprueba la reproducción y el audio de Windows. Si persiste, exporta un diagnóstico.");
             case 31: return T("The playback device failed. Select your usual Windows output and retry.", "Falló la salida de reproducción. Selecciona tu salida habitual de Windows y reintenta.");
             case 32: return T("The audio route changed during the test. Rescan and repeat setup.", "La ruta de audio cambió durante la prueba. Vuelve a detectarla y configurar el audio.");
-            case 33: return T("Spotify was detected but capture was silent. Play a song and check Spotify's volume.", "Spotify se detectó, pero la captura fue silenciosa. Reproduce una canción y revisa su volumen.");
+            case 33: return T("Play a song locally and raise the volume inside Spotify, then test again.", "Reproduce una canción en Spotify, sube el volumen de su reproductor y vuelve a probar.", "Reproduza uma música no computador, aumente o volume dentro do Spotify e repita o teste.");
             case 34: return T("Spotify was captured, but Windows did not play the test. Check the main output.", "Se capturó Spotify, pero Windows no reprodujo la prueba. Revisa la salida principal.");
             default: return T("Audio check failed. See the details or export a diagnostic report.", "Falló la comprobación de audio. Revisa los detalles o exporta un diagnóstico.");
         }

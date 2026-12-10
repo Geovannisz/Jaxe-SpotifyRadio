@@ -7,6 +7,8 @@
 #include <xaudio2.h>
 #include <wrl.h>
 #include <cstdio>
+#include <io.h>
+#include <share.h>
 #include <cmath>
 #include <array>
 #include <algorithm>
@@ -228,7 +230,6 @@ int checkSpotifyRoute(AudioRouting& routing, SpatialBridge* spatial, HANDLE game
         if (endpoints.otherProcess && !endpoints.targetProcess && routing.autoRouting()) {
             if (checkedSink != endpoints.sink) {
                 checkedSink = endpoints.sink;
-                routing.ensureSinkMuted(endpoints.sink);
                 ComPtr<IAudioClient> capture;
                 sinkCaptures = SUCCEEDED(openProcessCapture(GetCurrentProcessId(), capture)) &&
                     checkMutedCapture(capture.Get(), devices.Get(), endpoints.sink.c_str());
@@ -247,7 +248,6 @@ int checkSpotifyRoute(AudioRouting& routing, SpatialBridge* spatial, HANDLE game
         return 3;
     }
     const DWORD spotify = endpoints.targetProcess;
-    routing.ensureSinkMuted(endpoints.sink);
     previousStatus = 0;
     logMixFormat(*devices.Get(), endpoints.output, "output");
     logMixFormat(*devices.Get(), endpoints.sink, "alternate");
@@ -378,12 +378,14 @@ int checkSpotifyRoute(AudioRouting& routing, SpatialBridge* spatial, HANDLE game
                     const bool silent = !data || (flags & AUDCLNT_BUFFERFLAGS_SILENT);
                     const auto* input = reinterpret_cast<const short*>(data);
                     if (spatial) {
+                        spotify_radio::SignalLevel inputLevel;
                         if (!processor.render(silent ? nullptr : input, pcm.data(), frames, gain,
-                                              InterlockedCompareExchange(&spatial->mode, 0, 0))) {
+                                              InterlockedCompareExchange(&spatial->mode, 0, 0), &inputLevel)) {
                             ++diagnostics.count.quiet;
                             if (FAILED(reader->ReleaseBuffer(frames))) ++diagnostics.count.captureErrors;
                             continue;
                         }
+                        diagnostics.sampled(inputLevel);
                     } else for (UINT32 frame = 0; frame < frames; ++frame) {
                         const float mono = silent ? 0.0f : (float(input[2*frame]) + input[2*frame+1]) * 0.5f;
                         energy += mono * mono;
@@ -456,22 +458,52 @@ bool checkSpatialProcessor() {
         if (std::any_of(output.begin(), output.end(), [](short sample) { return std::abs(sample) > 30802; })) return false;
     }
     if (!(output[880] > 0 && output[881] < 0)) return false;
+    bool faded = false;
     for (int block = 0; block < 360; ++block) {
-        if (!processor.render(input.data(), output.data(), 441, {}, 0)) return true;
+        if (!processor.render(input.data(), output.data(), 441, {}, 0)) {
+            faded = true;
+            break;
+        }
     }
-    return false;
+    if (!faded) return false;
+
+    auto quietSettings = config;
+    quietSettings.targetRms = 0.126f;
+    quietSettings.interior = 0.277f;
+    quietSettings.radioVolume = 1.0f;
+    SpatialProcessor normalized(quietSettings);
+    quietSettings.targetRms = 0;
+    SpatialProcessor unnormalized(quietSettings);
+    input.fill(40);
+    std::array<short, 882> rawOutput{};
+    for (int sample = 0; sample < 120; ++sample) {
+        normalized.render(input.data(), output.data(), 441, {1, 1}, 1);
+        unnormalized.render(input.data(), rawOutput.data(), 441, {1, 1}, 1);
+    }
+    if (output.back() < 900 || rawOutput.back() > 12) return false;
+    input.fill(1);
+    normalized.render(input.data(), output.data(), 441, {1, 1}, 1);
+    if (output.back() != 0) return false;
+    input.fill(32767);
+    normalized.render(input.data(), output.data(), 441, {1, 1}, 1);
+    return std::all_of(output.begin(), output.end(), [](short value) { return std::abs(value) <= 30802; });
 }
 
 int main(int argc, char** argv) {
     const auto directory = moduleDirectory();
     if (directory.empty()) return 1;
     const auto logPath = directory + L"SpotifySpatialAudio.log";
-    FILE* output = nullptr;
-    if (_wfreopen_s(&output, logPath.c_str(), L"w", stdout)) return 1;
+    FILE* output = _wfsopen(logPath.c_str(), L"w", _SH_DENYWR);
+    if (!output) return 1;
+    FILE* consolePlaceholder = nullptr;
+    const int redirected = _wfreopen_s(&consolePlaceholder, L"NUL", L"w", stdout)
+        ? -1 : _dup2(_fileno(output), _fileno(stdout));
+    fclose(output);
+    if (redirected != 0) return 1;
     setvbuf(stdout, nullptr, _IONBF, 0);
     if (argc == 2 && std::string_view(argv[1]) == "--self-test-spatial") {
         const bool verified = checkSpatialProcessor();
-        std::printf("Spatial DSP: stereo direction, distance, peak limit and fade: %s\n", verified ? "PASS" : "FAIL");
+        std::printf("Spatial DSP: stereo, distance, peak limit, fade and quiet input: %s\n", verified ? "PASS" : "FAIL");
         return verified ? 0 : 1;
     }
     if (FAILED(RoInitialize(RO_INIT_MULTITHREADED))) return 1;

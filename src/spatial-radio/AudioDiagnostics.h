@@ -20,6 +20,7 @@ struct AudioDiagnostics {
         unsigned timestampErrors = 0, jumps = 0, queueEmpty = 0, queueMax = 0;
         unsigned quiet = 0, queueFull = 0, oversized = 0, submitErrors = 0, captureErrors = 0;
         UINT64 droppedFrames = 0, gapFrames = 0, maxLoopUs = 0, maxRouteUs = 0, maxBridgeMs = 0;
+        spotify_radio::SignalLevel input;
     } count;
 
     AudioDiagnostics() {
@@ -65,6 +66,12 @@ struct AudioDiagnostics {
         havePosition = true;
     }
 
+    void sampled(const spotify_radio::SignalLevel& block) {
+        count.input.peak = (std::max)(count.input.peak, block.peak);
+        count.input.energy += block.energy;
+        count.input.samples += block.samples;
+    }
+
     void queued(UINT32 buffers, bool powerOff) {
         count.queueMax = (std::max)(count.queueMax, buffers);
         const auto current = now();
@@ -99,6 +106,13 @@ struct AudioDiagnostics {
             count.jumps, count.gapFrames, count.queueEmpty, count.queueMax, count.queueFull,
             count.oversized, count.droppedFrames, count.quiet, count.submitErrors, count.captureErrors,
             count.maxLoopUs, count.maxRouteUs, count.maxBridgeMs, systemPercent, helperPercent);
+        if (count.input.samples) {
+            const auto rms = count.input.rms();
+            std::printf("[diag] input_rms_dbfs=%.1f input_peak_dbfs=%.1f signal=%s\n",
+                spotify_radio::decibels(rms), spotify_radio::decibels(count.input.peak),
+                rms < spotify_radio::minimumSignalRms ? "silent" :
+                    rms < spotify_radio::lowSignalRms ? "low" : "normal");
+        }
         count = {};
         lastReport = current;
         initialCpu = cpu;

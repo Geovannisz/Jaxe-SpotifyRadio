@@ -12,7 +12,7 @@ foreach ($name in $paths) {
 }
 function Digest($file) { (Get-FileHash -LiteralPath $file).Hash }
 $original = $paths | ForEach-Object { Digest (Join-Path $game $_) }
-$exe = Join-Path $PSScriptRoot 'dist/SpotifyRadioSetup-experimental.exe'
+$exe = Join-Path $PSScriptRoot 'dist/JaxeSpotifyRadioSetup.exe'
 $assembly = [Reflection.Assembly]::LoadFrom($exe)
 $driver = [Activator]::CreateInstance($assembly.GetType('Engine'), $true)
 $processSource = Join-Path $work 'ProcessFixture.cs'
@@ -30,12 +30,12 @@ $originalPath = $env:PATH
 try {
     $env:TEMP = $temp
     $env:TMP = $temp
-    $env:PATH = "$env:SystemRootSystem32"
+    $env:PATH = Join-Path $env:SystemRoot 'System32'
     foreach ($kind in 'root','bin') {
-        $root = Join-Path $work "LARP $kind é"
+        $root = Join-Path $work "Jaxe $kind é"
         $mods = if ($kind -eq 'bin') { "$root/bin/mods" } else { "$root/mods" }
         $null = New-Item -ItemType Directory -Path $mods,"$root/bin" -Force
-        Copy-Item -LiteralPath $fixtureExe -Destination "$root/bin/larp.exe"
+        Copy-Item -LiteralPath $fixtureExe -Destination "$root/bin/jaxe.exe"
         Set-Content -LiteralPath "$mods/ViceHook.dll" -Value 'Test fixture'
         Set-Content -LiteralPath "$mods/OtherMod.asi" -Value 'Independent fixture'
         $other = Digest "$mods/OtherMod.asi"
@@ -55,7 +55,7 @@ try {
             throw 'Update changed configuration or resources.'
         }
         if ($kind -eq 'bin') {
-            $fake = Start-Process -FilePath "$root/bin/larp.exe" -WindowStyle Hidden -PassThru
+            $fake = Start-Process -FilePath $fixtureExe -WindowStyle Hidden -PassThru
             try {
                 if ((Get-Process -Id $fake.Id).ProcessName -ne 'larp') { throw 'Process fixture did not start.' }
                 $blocked = $false

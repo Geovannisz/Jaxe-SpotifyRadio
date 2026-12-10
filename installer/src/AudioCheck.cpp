@@ -1,5 +1,4 @@
-// Reuse the production route inspection and WASAPI process activation.
-// The packaged mod's game helper is built separately and remains unchanged.
+// Reuse the runtime audio route inspection, process capture and gain levelling.
 #define main existingSpatialMain
 #include "SpatialAudio.cpp"
 #undef main
@@ -118,6 +117,10 @@ int preview(IMMDeviceEnumerator& devices, AudioRouting& routing, const AudioRout
     if (!result && FAILED(hr = capture->Start())) result = 30;
     unsigned queued = 0;
     unsigned activeFrames = 0;
+    spotify_radio::SignalLevel input;
+    spotify_radio::SpatialSettings settings;
+    settings.interior = 0.18f;
+    spotify_radio::SpatialProcessor processor(settings);
     const auto start = GetTickCount64();
     ULONGLONG nextCheck = start;
     while (!result && GetTickCount64() - start < 3500) {
@@ -144,14 +147,12 @@ int preview(IMMDeviceEnumerator& devices, AudioRouting& routing, const AudioRout
             auto& slot = slots[queued % slots.size()];
             if (state.BuffersQueued < 3 && frames <= slot.size() / 2 && packet && !(flags & AUDCLNT_BUFFERFLAGS_SILENT)) {
                 const auto* pcm = reinterpret_cast<const short*>(packet);
-                // Keep the real stereo signal with a low test level.
-                const auto samples = frames * 2;
-                bool signal = false;
-                for (UINT32 i = 0; i < samples; ++i) {
-                    slot[i] = static_cast<short>(pcm[i] * 0.18f);
-                    signal = signal || std::abs(int(pcm[i])) > 8;
-                }
-                if (signal) {
+                spotify_radio::SignalLevel block;
+                processor.render(pcm, slot.data(), frames, {1, 1}, 1, &block);
+                input.peak = (std::max)(input.peak, block.peak);
+                input.energy += block.energy;
+                input.samples += block.samples;
+                if (block.rms() >= spotify_radio::minimumSignalRms) {
                     XAUDIO2_BUFFER buffer{};
                     buffer.AudioBytes = frames * pcmFormat.nBlockAlign;
                     buffer.pAudioData = reinterpret_cast<const BYTE*>(slot.data());
@@ -175,6 +176,12 @@ int preview(IMMDeviceEnumerator& devices, AudioRouting& routing, const AudioRout
     if (master) master->DestroyVoice();
     if (!result && activeFrames < 2205) result = 33;
     if (!result && state.SamplesPlayed < 2205) result = 34;
+    if (input.samples) {
+        const float rms = input.rms();
+        std::printf("Input rmsDbfs=%.1f peakDbfs=%.1f low=%d\n",
+                    spotify_radio::decibels(rms), spotify_radio::decibels(input.peak),
+                    rms >= spotify_radio::minimumSignalRms && rms < spotify_radio::lowSignalRms);
+    }
     return report(result, hr, state.SamplesPlayed);
 }
 }
