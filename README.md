@@ -2,15 +2,15 @@
 
 O Spotify Desktop toca pela estação **Spotify Radio**, no espaço da WKTT. A música acompanha a posição do carro, o estado do rádio e as pausas do jogo.
 
-**[Baixar JaxeSpotifyRadioSetup.exe — v1.3.0](https://github.com/Geovannisz/Jaxe-SpotifyRadio/releases/download/v1.3.0/JaxeSpotifyRadioSetup.exe)**
+**[Baixar JaxeSpotifyRadioSetup.exe — v1.3.1](https://github.com/Geovannisz/Jaxe-SpotifyRadio/releases/download/v1.3.1/JaxeSpotifyRadioSetup.exe)**
 
 ## Compatibilidade e requisitos
 
-A compatibilidade depende da build do jogo e da configuração de áudio do Windows. Ter Jaxe, GTA VI e Spotify instalados e dar play completa apenas parte da configuração.
+O instalador é usado uma vez. Depois, o Jaxe inicia os auxiliares ao carregar a estação e escolhe o modo de áudio. A build do jogo precisa ser compatível com o mod.
 
 - **Windows e Jaxe.** A v1.3.0 foi testada no Windows 11 x64 com Jaxe 2026.12.09.3 e mods habilitados. O instalador confere por SHA-256 os dois recursos do jogo que modifica, e o plugin verifica assinaturas do executável antes de registrar a estação. Atualizações do jogo ou do Jaxe podem exigir uma versão compatível do mod.
 - **Spotify Desktop.** Abra o aplicativo no mesmo PC, escolha **Este computador** no menu de dispositivos e reproduza uma faixa. Spotify Web e reprodução transferida para outro dispositivo pelo Spotify Connect ficam fora da captura do mod, que usa WASAPI para ler o áudio do processo do Spotify Desktop. [Documentação do WASAPI](https://learn.microsoft.com/en-us/samples/microsoft/windows-classic-samples/applicationloopbackaudio-sample/)
-- **Duas saídas de áudio.** A saída principal toca o jogo e a rádio processada. A saída alternativa recebe o áudio direto do Spotify e precisa ficar inaudível para evitar que a música toque fora da estação ou em duplicidade. As duas saídas podem ser físicas ou virtuais.
+- **Saída de áudio.** Uma única saída funciona em modo direto. O áudio espacial usa uma saída principal para o jogo e uma alternativa silenciosa para isolar o Spotify. As duas saídas podem ser físicas ou virtuais.
 
 **Validação da v1.3.0.** A música tocou dentro do veículo com VB-CABLE como saída alternativa, Voicemeeter como saída principal e o Spotify em 10% de volume. Esse valor descreve o teste. Em outro PC, o nível detectável depende do volume do Spotify, da faixa e do mixer. O instalador inclui o runtime do Node.js e os binários do mod. Cabos virtuais e seus drivers são instalados separadamente.
 
@@ -21,13 +21,17 @@ A compatibilidade depende da build do jogo e da configuração de áudio do Wind
 3. Use **Instalar** na primeira vez ou **Atualizar / Reparar** para trocar os binários e preservar o `SpotifyRadio.ini`.
 4. Abra o Jaxe, entre num veículo com o rádio ligado e sintonize **Spotify Radio**. O instalador pode ficar fechado enquanto você joga.
 
-## Configurar a saída de áudio
+## Modo automático e saída ao fechar
 
-- **Saída alternativa já silenciada.** O modo automático tenta reutilizá-la ou encaminhar o Spotify para ela depois de verificar a captura. Quando o mod altera a rota do aplicativo, guarda a atribuição anterior para restaurá-la ao fechar o jogo.
-- **Saída alternativa disponível, mas sem configuração automática.** Atribua-a ao Spotify no mixer e confirme pelo instalador. Uma saída alternativa pode estar habilitada no Windows desde que o som dela fique inaudível, como num cabo virtual sem monitoramento.
-- **Apenas uma saída disponível.** Configure uma segunda saída física ou virtual, como o VB-CABLE, e confirme a rota. Com uma única saída, a v1.3.0 fica sem a rota isolada necessária para tocar pela estação.
+- **Modo espacial.** Com uma saída alternativa silenciosa e compatível, o mod tenta isolar o Spotify e tocar o áudio processado na saída principal. Ao fechar o Jaxe, ele restaura a atribuição anterior do Spotify no Windows. Uma antiga atribuição do Spotify à saída silenciosa no mixer é restaurada para **Padrão**.
+- **Modo direto.** Se houver uma única saída ou a rota espacial não puder ser montada, o Spotify toca pela sua saída habitual. A estação controla pausa e retomada conforme o rádio e o menu do jogo. Posição do carro, filtros espaciais e volume do INI se aplicam ao modo espacial.
+- **Fechamento.** Se a rádio pausou o Spotify, ela retoma a reprodução ao fechar o jogo, inclusive se você saiu pelo menu de pausa. Se o Spotify já estava pausado antes de a rádio agir, ele fica pausado. Caso o Spotify tenha sido encerrado antes do jogo, o auxiliar pode aguardar a próxima abertura do aplicativo para concluir a restauração da rota.
 
-Se a estação continuar muda, feche o Jaxe e siga estes passos no instalador. Mantenha uma faixa tocando no Spotify durante o teste.
+Deixe a saída **dentro do Spotify** em **Padrão do sistema** se quiser que o aplicativo acompanhe o dispositivo normal do Windows. Se o próprio Spotify estiver configurado para um cabo, ele pode continuar usando o cabo mesmo quando a atribuição no mixer do Windows estiver em **Padrão**.
+
+## Configuração opcional do áudio espacial
+
+Use estes passos se quiser confirmar uma saída alternativa. Feche o Jaxe e mantenha uma faixa tocando no Spotify durante o teste.
 
 1. Clique em **Configurar áudio** para listar a saída principal e o dispositivo usado pelo Spotify.
 2. Em **Abrir mixer de volume**, atribua somente o Spotify a uma saída alternativa que você não ouça diretamente. Um cabo virtual, como o VB-CABLE, serve se a saída de gravação do cabo estiver sem monitoramento. Deixe o Jaxe na saída que você usa para ouvir o jogo.
@@ -38,8 +42,9 @@ Se a estação continuar muda, feche o Jaxe e siga estes passos no instalador. M
 | Sintoma | O que verificar |
 | --- | --- |
 | A pausa do jogo controla o Spotify, mas a rádio está muda | A sincronização de mídia e a captura de áudio são independentes. Verifique **Este computador**, o volume **dentro do Spotify** e a saída usada no mixer. |
-| A música sai quase inaudível | A 1.3.0 compensa o sinal baixo dentro do mod e limita picos. Se o sinal ficar abaixo do nível detectável, aumente o volume no Spotify. Ajuste o volume da estação com `RadioVolume` no `SpotifyRadio.ini`. |
+| A música sai quase inaudível | O modo espacial compensa o sinal baixo dentro do mod e limita picos. Se o sinal ficar abaixo do nível detectável, aumente o volume no Spotify. Ajuste o volume da estação com `RadioVolume` no `SpotifyRadio.ini`. |
 | O teste toca no dispositivo errado | Verifique a saída multimídia padrão do Windows. Para definir outra saída só para a rádio, use `OutputEndpointId` no INI. |
+| O Spotify continua no cabo após fechar o jogo | Confira a saída dentro do aplicativo Spotify e deixe-a em **Padrão do sistema**. Verifique também a saída do Spotify no mixer do Windows. |
 | O teste toca, mas o jogo fica mudo | Confira se a estação está selecionada, o rádio do veículo está ligado e a pasta de mods é a da instalação ativa. Rode **Diagnóstico** depois de reproduzir o problema. |
 | A música sai duplicada ou toca fora do carro | Verifique se a saída alternativa está sendo monitorada ou encaminhada aos fones pelo mixer. |
 

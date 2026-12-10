@@ -1,5 +1,6 @@
 #pragma once
 #include <windows.h>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include "SpatialMix.h"
@@ -8,7 +9,11 @@ struct SpatialBridge {
     volatile LONG64 tick;
     volatile LONG64 stereo;
     volatile LONG mode;
+    volatile LONG transport;
 };
+static_assert(offsetof(SpatialBridge, transport) == 20 && sizeof(SpatialBridge) == 24);
+
+enum class SpotifyTransport : LONG { Automatic, Spatial, Direct };
 
 inline constexpr LONG receiverOffMode = 8;
 

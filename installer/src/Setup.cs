@@ -17,9 +17,9 @@ using Microsoft.Win32;
 
 [assembly: AssemblyProduct("Spotify Radio Installer")]
 [assembly: AssemblyTitle("Spotify Radio Installer")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
-[assembly: AssemblyInformationalVersion("1.3.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
+[assembly: AssemblyFileVersion("1.3.1.0")]
+[assembly: AssemblyInformationalVersion("1.3.1")]
 
 sealed class Engine : IDisposable
 {
@@ -351,7 +351,7 @@ sealed class Setup : Form
 
     void Translate()
     {
-        subtitle.Text = T("Jaxe Edition  ·  v1.3.0", "Edición Jaxe  ·  v1.3.0", "Edição Jaxe  ·  v1.3.0");
+        subtitle.Text = T("Jaxe Edition  ·  v1.3.1", "Edición Jaxe  ·  v1.3.1", "Edição Jaxe  ·  v1.3.1");
         rootLabel.Text = T("Jaxe / LARP installation", "Instalación de Jaxe / LARP", "Pasta do Jaxe / LARP");
         root.AccessibleName = rootLabel.Text;
         gameLabel.Text = T("Game folder  ·  auto-detected from jaxe.ini", "Carpeta del juego  ·  detectada desde jaxe.ini", "Pasta do GTA VI  ·  detectada via jaxe.ini");
@@ -363,9 +363,9 @@ sealed class Setup : Form
         uninstall.Text = T("Uninstall", "Desinstalar", "Desinstalar");
         audioTitle.Text = T("Spotify audio", "Audio de Spotify", "Áudio do Spotify");
         audioGuide.Text = T(
-            "Play a track on This computer. Automatic routing uses a separate, already-muted output. Use the mixer to assign a dedicated output when needed.",
-            "Reproduce una canción en Este equipo. El enrutamiento automático usa una salida separada y ya silenciada. Si hace falta, asigna una salida dedicada en el mezclador.",
-            "Reproduza uma faixa neste computador. O modo automático usa uma saída separada que já esteja silenciada. Se precisar, atribua uma saída dedicada pelo mixer.");
+            "Play a track on This computer. Jaxe selects spatial or direct playback automatically. A silent alternate output enables spatial audio.",
+            "Reproduce una canción en Este equipo. Jaxe elige automáticamente la reproducción espacial o directa. Una salida alternativa silenciosa permite el audio espacial.",
+            "Reproduza uma faixa neste computador. O Jaxe escolhe entre reprodução espacial e direta. Uma saída alternativa silenciosa permite o áudio espacial.");
         setupAudio.Text = T("Set up audio", "Configurar audio", "Configurar áudio");
         mixer.Text = T("Open volume mixer", "Abrir mezclador", "Abrir mixer de volume");
         confirm.Text = T("Confirm and test", "Confirmar y probar", "Confirmar e testar");

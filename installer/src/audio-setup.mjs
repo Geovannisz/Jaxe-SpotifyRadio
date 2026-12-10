@@ -33,7 +33,7 @@ export function diagnosticReport({snapshot, spatial, metadata, viceHook, loader,
         .slice(-12).map(result => Number(result[1]));
     return {
         format: 'spotify-radio-setup-diagnostics/1',
-        setup: '1.3.0',
+        setup: '1.3.1',
         managedInstallation: installed,
         viceHookPresent,
         audio: {
@@ -45,6 +45,7 @@ export function diagnosticReport({snapshot, spatial, metadata, viceHook, loader,
             spotifyOnConfirmedOutput: route ? route[4] === '1' : null,
             spotifyOnOtherOutput: route ? route[5] === '1' : null,
             runtimeActive: spatial.includes('Spatial Spotify active: verified alternate source'),
+            runtimeDirect: spatial.includes('Direct Spotify playback:'),
             runtimeUnverifiedOutput: spatial.includes('no verified silent output'),
             runtimeWaitingForSpotify: spatial.includes('Waiting for an exclusive Spotify session'),
             routeAbortCount: matches(spatial, /\[diag\] route_abort /g),

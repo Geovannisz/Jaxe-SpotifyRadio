@@ -136,36 +136,43 @@ public:
         return state;
     }
 
-    bool redirect(DWORD pid, const std::wstring& sink) {
-        if (!pid || pid == 0xffffffff || sink.empty() || !manualSink_.empty()) return false;
+    bool redirect(DWORD pid, const std::wstring& sink, bool alreadyOnSink = false) {
+        if (!pid || pid == 0xffffffff || sink.empty() || recoveryInvalid_) return false;
         const auto image = spotifyImage(pid);
         if (image.empty()) return false;
-        if (changed_) return sink == sink_ && image == image_;
+        if (changed_) return sink == sink_ && !_wcsicmp(image.c_str(), image_.c_str());
         if (!activatePolicy()) return false;
         target_ = LR"(\\?\SWD#MMDEVAPI#)" + sink + L"#{e6327cad-dcec-4949-ae8a-991e976a79d2}";
         pid_ = pid;
         image_ = image;
         sink_ = sink;
+        std::array<std::wstring, 2> current;
         for (int role = eConsole; role <= eMultimedia; ++role) {
-            if (!get(pid, static_cast<ERole>(role), original_[role])) return false;
+            if (!get(pid, static_cast<ERole>(role), current[role])) return false;
         }
         for (int role = eConsole; role <= eMultimedia; ++role) {
-            if (original_[role] != target_) changed_ |= 1u << role;
+            const bool persistedSink = !_wcsicmp(current[role].c_str(), target_.c_str());
+            // An existing Windows override to the isolated sink has no audible route to restore.
+            original_[role] = persistedSink ? L"" : current[role];
+            if (!alreadyOnSink || persistedSink) changed_ |= 1u << role;
         }
         if (changed_ && !saveRecovery()) {
             changed_ = 0;
             DeleteFileW(journal_.c_str());
             return false;
         }
-        for (int role = eConsole; role <= eMultimedia; ++role) {
-            if (original_[role] == target_) continue;
-            if (!set(pid, static_cast<ERole>(role), target_)) {
+        if (alreadyOnSink) return true;
+        for (int role = eMultimedia; role >= eConsole; --role) {
+            if (_wcsicmp(current[role].c_str(), target_.c_str()) &&
+                !set(pid, static_cast<ERole>(role), target_)) {
                 restore();
                 return false;
             }
         }
         return true;
     }
+
+    bool hasPendingRestore() const { return changed_ != 0; }
 
     bool releaseIfDifferent(const std::wstring& sink) {
         return !recoveryInvalid_ && (!changed_ || (!sink_.empty() && sink_ == sink) || restore());
@@ -176,11 +183,15 @@ public:
         if (!activatePolicy()) return false;
         const DWORD pid = restorationProcess();
         if (pid) {
-            for (int role = eConsole; role <= eMultimedia; ++role) {
+            for (int role = eMultimedia; role >= eConsole; --role) {
+                const auto deviceRole = static_cast<ERole>(role);
                 const unsigned bit = 1u << role;
                 std::wstring current;
-                if (!(changed_ & bit) || !get(pid, static_cast<ERole>(role), current)) continue;
-                if (current != target_ || set(pid, static_cast<ERole>(role), original_[role])) changed_ &= ~bit;
+                if (!(changed_ & bit) || !get(pid, deviceRole, current)) continue;
+                if (!_wcsicmp(current.c_str(), target_.c_str()) &&
+                    (!set(pid, deviceRole, original_[role]) || !get(pid, deviceRole, current) ||
+                     !_wcsicmp(current.c_str(), target_.c_str()))) continue;
+                changed_ &= ~bit;
             }
         }
         if (!changed_) {
@@ -237,6 +248,8 @@ private:
             return;
         }
         changed_ = roles;
+        // A journal belongs to the previous game process. Restore it before any new change.
+        sink_.clear();
     }
 
     static std::wstring endpointId(IMMDevice& device) {

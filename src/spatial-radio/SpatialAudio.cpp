@@ -7,6 +7,8 @@
 #include <xaudio2.h>
 #include <wrl.h>
 #include <cstdio>
+#include <climits>
+#include <memory>
 #include <io.h>
 #include <share.h>
 #include <cmath>
@@ -206,41 +208,55 @@ HRESULT openProcessCapture(DWORD pid, ComPtr<IAudioClient>& capture) {
     return status;
 }
 
+struct RouteAttempt {
+    std::wstring testedSink;
+    bool sinkCaptures = false;
+    ULONGLONG requestedAt = 0;
+    bool direct = false;
+};
+
 int checkSpotifyRoute(AudioRouting& routing, SpatialBridge* spatial, HANDLE game, int& previousStatus,
-                      std::wstring& checkedSink, bool& sinkCaptures) {
+                      RouteAttempt& attempt) {
+    const auto direct = [&](const char* reason) {
+        if (!routing.restore()) return 3;
+        InterlockedExchange(&spatial->transport, static_cast<LONG>(SpotifyTransport::Direct));
+        attempt.direct = true;
+        std::printf("Direct Spotify playback: %s. Windows handles playback; the radio controls pause and resume.\n", reason);
+        return 3;
+    };
     ComPtr<IMMDeviceEnumerator> devices;
     if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER,
-                                IID_PPV_ARGS(&devices)))) return 1;
+                                IID_PPV_ARGS(&devices)))) return direct("Windows audio could not be inspected");
     const auto endpoints = routing.inspect(*devices.Get());
     if (!endpoints.sessionsComplete) {
-        if (previousStatus != 4) std::printf("Spatial Spotify disabled: endpoint sessions could not be verified (%08lx).\n",
+        if (previousStatus != 4) std::printf("Audio endpoint sessions could not be verified (%08lx).\n",
                                             endpoints.scanError);
         previousStatus = 4;
-        return 3;
+        return direct("audio endpoint sessions could not be verified");
     }
     if (!routing.releaseIfDifferent(endpoints.sink)) return 3;
-    if (endpoints.output.empty() || endpoints.sink.empty()) {
-        if (previousStatus != 3)
-            std::printf("Spatial Spotify disabled: no verified silent output. If Spotify is assigned to a separate "
-                        "physically silent output, close LARP and run the audio setup step in README.txt.\n");
-        previousStatus = 3;
-        return 3;
-    }
+    if (endpoints.output.empty() || endpoints.sink.empty()) return direct("no verified silent output");
     if (endpoints.otherProcess || !endpoints.targetProcess) {
-        if (endpoints.otherProcess && !endpoints.targetProcess && routing.autoRouting()) {
-            if (checkedSink != endpoints.sink) {
-                checkedSink = endpoints.sink;
+        if (attempt.requestedAt && GetTickCount64() - attempt.requestedAt >= 5000)
+            return direct("Spotify did not move to the isolated output");
+        if (endpoints.otherProcess && !endpoints.targetProcess && !attempt.requestedAt) {
+            if (attempt.testedSink != endpoints.sink) {
+                attempt.testedSink = endpoints.sink;
                 ComPtr<IAudioClient> capture;
-                sinkCaptures = SUCCEEDED(openProcessCapture(GetCurrentProcessId(), capture)) &&
+                attempt.sinkCaptures = SUCCEEDED(openProcessCapture(GetCurrentProcessId(), capture)) &&
                     checkMutedCapture(capture.Get(), devices.Get(), endpoints.sink.c_str());
-                if (!sinkCaptures) std::printf("Muted endpoint did not preserve process capture. Spotify route unchanged.\n");
             }
+            if (!attempt.sinkCaptures) return direct("the isolated output did not preserve audio capture");
             const auto confirmed = routing.inspect(*devices.Get());
-            if (sinkCaptures && confirmed.sessionsComplete && confirmed.sink == endpoints.sink &&
+            if (confirmed.sessionsComplete && confirmed.sink == endpoints.sink &&
                 confirmed.otherProcess == endpoints.otherProcess && !confirmed.targetProcess &&
                 WaitForSingleObject(game, 0) == WAIT_TIMEOUT) {
-                routing.redirect(endpoints.otherProcess, endpoints.sink);
+                if (!routing.redirect(endpoints.otherProcess, endpoints.sink))
+                    return direct("Windows declined the per-app output change");
+                attempt.requestedAt = GetTickCount64();
             }
+        } else if (endpoints.otherProcess && endpoints.targetProcess && !attempt.requestedAt) {
+            return direct("Spotify has audio sessions on multiple outputs");
         }
         if (previousStatus != 2)
             std::printf("Waiting for an exclusive Spotify session on the silent endpoint.\n");
@@ -248,7 +264,11 @@ int checkSpotifyRoute(AudioRouting& routing, SpatialBridge* spatial, HANDLE game
         return 3;
     }
     const DWORD spotify = endpoints.targetProcess;
+    if (!routing.redirect(spotify, endpoints.sink, true))
+        std::printf("The isolated stream can be captured, but its Windows routing could not be journaled.\n");
+    attempt.requestedAt = 0;
     previousStatus = 0;
+    InterlockedExchange(&spatial->transport, static_cast<LONG>(SpotifyTransport::Spatial));
     logMixFormat(*devices.Get(), endpoints.output, "output");
     logMixFormat(*devices.Get(), endpoints.sink, "alternate");
     ComPtr<IXAudio2> audio;
@@ -257,7 +277,7 @@ int checkSpotifyRoute(AudioRouting& routing, SpatialBridge* spatial, HANDLE game
     if (SUCCEEDED(status)) status = audio->CreateMasteringVoice(&master, 2, 44100, 0, endpoints.output.c_str());
     if (FAILED(status)) {
         std::printf("Could not open the main Windows output for XAudio2 (%08lx).\n", status);
-        return 4;
+        return direct("the main output rejected spatial playback");
     }
     WAVEFORMATEX format{WAVE_FORMAT_PCM, 2, 44100, 176400, 4, 16, 0};
     IXAudio2SourceVoice* source = nullptr;
@@ -429,6 +449,8 @@ int checkSpotifyRoute(AudioRouting& routing, SpatialBridge* spatial, HANDLE game
     master->DestroyVoice();
     std::printf("Spotify WASAPI -> XAudio2: hr=%08lx capture=%u output=%u energy=%.0f\n",
                 status, captured, submitted, energy);
+    if (FAILED(status) && status != E_ABORT && WaitForSingleObject(game, 0) == WAIT_TIMEOUT)
+        return direct("the spatial audio stream failed");
     return SUCCEEDED(status) && submitted && (spatial || energy > 0) ? 0 : 5;
 }
 
@@ -489,9 +511,33 @@ bool checkSpatialProcessor() {
     return std::all_of(output.begin(), output.end(), [](short value) { return std::abs(value) <= 30802; });
 }
 
+struct HandleCloser {
+    void operator()(void* handle) const { if (handle) CloseHandle(handle); }
+};
+
 int main(int argc, char** argv) {
     const auto directory = moduleDirectory();
     if (directory.empty()) return 1;
+    DWORD pid = 0;
+    if (argc == 2 && argv[1][0] >= '0' && argv[1][0] <= '9') {
+        char* end = nullptr;
+        const auto number = std::strtoul(argv[1], &end, 10);
+        if (end && !*end && number && number != ULONG_MAX) pid = static_cast<DWORD>(number);
+    }
+    std::unique_ptr<void, HandleCloser> owner;
+    std::unique_ptr<void, HandleCloser> handoff;
+    if (pid) {
+        owner.reset(CreateMutexW(nullptr, FALSE, L"Local\\LarpSpotifyAudioRouteOwner"));
+        handoff.reset(CreateEventW(nullptr, FALSE, FALSE, L"Local\\LarpSpotifyAudioRouteHandoff"));
+        if (!owner || !handoff) return 3;
+        DWORD acquired = WaitForSingleObject(owner.get(), 0);
+        if (acquired == WAIT_TIMEOUT) {
+            SetEvent(handoff.get());
+            acquired = WaitForSingleObject(owner.get(), 4000);
+        }
+        if (acquired != WAIT_OBJECT_0 && acquired != WAIT_ABANDONED) return 3;
+        ResetEvent(handoff.get());
+    }
     const auto logPath = directory + L"SpotifySpatialAudio.log";
     FILE* output = _wfsopen(logPath.c_str(), L"w", _SH_DENYWR);
     if (!output) return 1;
@@ -544,8 +590,10 @@ int main(int argc, char** argv) {
         RoUninitialize();
         return result;
     }
-    if (argc != 2) return 2;
-    const auto pid = static_cast<DWORD>(std::strtoul(argv[1], nullptr, 10));
+    if (!pid) {
+        RoUninitialize();
+        return 2;
+    }
     const HANDLE game = OpenProcess(SYNCHRONIZE, FALSE, pid);
     wchar_t name[70]{};
     swprintf_s(name, L"Local\\LarpSpotifySpatial-%lu", pid);
@@ -553,24 +601,26 @@ int main(int argc, char** argv) {
     auto* spatial = mapping ? static_cast<SpatialBridge*>(MapViewOfFile(mapping, FILE_MAP_WRITE, 0, 0,
                                                                          sizeof(SpatialBridge))) : nullptr;
     if (game && spatial) {
-        SetLastError(ERROR_SUCCESS);
-        const HANDLE owner = CreateMutexW(nullptr, TRUE, L"Local\\LarpSpotifyAudioRouteOwner");
-        if (owner && GetLastError() != ERROR_ALREADY_EXISTS) {
-            AudioRouting routing(ini.c_str());
-            int previousStatus = 0;
-            std::wstring checkedSink;
-            bool sinkCaptures = false;
-            while (WaitForSingleObject(game, 0) == WAIT_TIMEOUT) {
-                checkSpotifyRoute(routing, spatial, game, previousStatus, checkedSink, sinkCaptures);
-                if (WaitForSingleObject(game, 2000) != WAIT_TIMEOUT) break;
-            }
+        AudioRouting routing(ini.c_str());
+        int previousStatus = 0;
+        RouteAttempt attempt;
+        while (WaitForSingleObject(game, 0) == WAIT_TIMEOUT) {
+            if (!attempt.direct) checkSpotifyRoute(routing, spatial, game, previousStatus, attempt);
+            if (WaitForSingleObject(game, 1500) != WAIT_TIMEOUT) break;
         }
-        if (owner) CloseHandle(owner);
+        if (routing.hasPendingRestore() && !routing.restore()) {
+            // The app may have closed before the game. Let a newer game helper take over the journal.
+            while (WaitForSingleObject(handoff.get(), 2000) == WAIT_TIMEOUT && !routing.restore()) {}
+        }
+        if (!routing.hasPendingRestore())
+            std::printf("Game host exited; no pending changes to Spotify's Windows audio assignment.\n");
     }
     if (spatial) UnmapViewOfFile(spatial);
     if (mapping) CloseHandle(mapping);
     if (game) CloseHandle(game);
     const int result = (game && spatial) ? 0 : 3;
     RoUninitialize();
+    std::fclose(stdout);
+    ReleaseMutex(owner.get());
     return result;
 }

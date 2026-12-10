@@ -1,15 +1,16 @@
-SPOTIFY RADIO PARA JAXE | 1.3.0
+SPOTIFY RADIO PARA JAXE | 1.3.1
 
 1. Feche o Jaxe e deixe o Spotify Desktop aberto em Este computador.
 2. Execute JaxeSpotifyRadioSetup.exe. Selecione a pasta raiz do Jaxe
    e clique em Instalar ou Atualizar / Reparar.
 3. Abra o Jaxe, entre num veículo e selecione Spotify Radio (WKTT).
 
-Se a estação ficar muda, verifique o volume dentro do Spotify. Com o
-jogo fechado, use Configurar áudio no instalador. O modo automático
-procura uma saída alternativa já silenciada. Se precisar, atribua
-somente o Spotify a uma saída dedicada e use Confirmar e testar.
-Deixe o jogo e a saída padrão nos seus fones ou caixas habituais.
+Após instalar, o Jaxe controla o Spotify automaticamente. Com uma
+saída só, o modo direto controla pausa e retomada. O modo espacial
+usa uma saída alternativa silenciosa. Para confirmar uma saída
+dedicada opcional, feche o jogo e use Configurar áudio no instalador.
+No Spotify, deixe a saída do próprio aplicativo em Padrão do sistema
+para ouvir pela saída normal do Windows quando fechar o jogo.
 
 O botão Diagnóstico mostra a rota e o nível medido. O arquivo
 SpotifyRadio.ini controla o volume da estação e o ajuste de ganho.

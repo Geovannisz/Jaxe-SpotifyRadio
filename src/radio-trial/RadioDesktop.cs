@@ -54,73 +54,100 @@ internal static class RadioDesktop {
     }
 
     static bool Spotify(GlobalSystemMediaTransportControlsSession session) {
-        string id=session.SourceAppUserModelId;
-        return String.Equals(id,"Spotify",StringComparison.OrdinalIgnoreCase) ||
-               String.Equals(id,"Spotify.exe",StringComparison.OrdinalIgnoreCase) ||
-               id.StartsWith("SpotifyAB.SpotifyMusic_",StringComparison.OrdinalIgnoreCase) ||
-               id.EndsWith(@"\Spotify.exe",StringComparison.OrdinalIgnoreCase);
+        return SpotifyMetadataSource(session.SourceAppUserModelId);
     }
 
-    // The pause flag is separate from the spatial audio and radio-selection state.
-    static void WatchGamePause(MemoryMappedViewAccessor view, ManualResetEvent stop) {
+    // SpatialBridge::transport is published by the audio helper.
+    const int TransportOffset = 20;
+    const int DirectTransport = 2;
+
+    static bool ShouldPause(int gameState, int transport, bool stationAudible) {
+        return gameState == 2 || (transport == DirectTransport && !stationAudible);
+    }
+
+    static void ResumeOwnedPause(GlobalSystemMediaTransportControlsSessionManager manager,
+                                 GlobalSystemMediaTransportControlsSession owner) {
+        if (owner == null || !manager.GetSessions().Any(session => Object.Equals(owner, session)) ||
+            owner.GetPlaybackInfo().PlaybackStatus != GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused)
+            return;
+        var resume = owner.TryPlayAsync().AsTask();
+        Note(resume.Wait(1000) && resume.Result ? "Spotify resumed." : "Spotify resume was not confirmed.");
+    }
+
+    static void WatchGamePause(MemoryMappedViewAccessor view, MemoryMappedViewAccessor spatial, ManualResetEvent stop) {
         try {
             var request=GlobalSystemMediaTransportControlsSessionManager.RequestAsync().AsTask();
             if(!request.Wait(4000)) { Note("Spotify pause control initialization timed out.");return; }
             var manager=request.Result;
             GlobalSystemMediaTransportControlsSession owner=null;
             Task<bool> pendingPause=null;
-            bool inMenu=false, sawPaused=false;
+            bool blocked=false, sawPaused=false, pauseAttempted=false;
             int lastGameState=0;
-            while(!stop.WaitOne(100)) {
-                int gameState=view.ReadInt32(28);
-                if(gameState!=lastGameState) {
-                    Note(gameState==2 ? "Game pause/map opened." :
-                         gameState==1 ? "Gameplay active." : "Game pause signal unavailable.");
-                    lastGameState=gameState;
-                }
-                bool entered=gameState==2&&!inMenu;
-                if(gameState!=0)inMenu=gameState==2;
-                try {
-                    if(pendingPause!=null) {
-                        if(!pendingPause.IsCompleted)continue;
-                        var completed=pendingPause;
-                        pendingPause=null;
-                        if(!completed.GetAwaiter().GetResult()) { owner=null;continue; }
-                        Note("Spotify pause accepted.");
+            try {
+                while(!stop.WaitOne(100)) {
+                    int gameState=view.ReadInt32(28);
+                    if(gameState!=lastGameState) {
+                        Note(gameState==2 ? "Game pause/map opened." :
+                             gameState==1 ? "Gameplay active." : "Game pause signal unavailable.");
+                        lastGameState=gameState;
                     }
-
-                    if(owner!=null) {
-                        var current=manager.GetSessions().FirstOrDefault(Spotify);
-                        if(!Object.Equals(current,owner)) { owner=null;continue; }
-                        var status=owner.GetPlaybackInfo().PlaybackStatus;
-                        if(status==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused) {
-                            sawPaused=true;
-                            if(gameState==1) {
-                                var resume=owner.TryPlayAsync().AsTask();
-                                owner=null;
-                                Note(resume.Wait(1000)&&resume.Result ? "Spotify resumed." :
-                                                                       "Spotify resume was not confirmed.");
-                            }
-                        } else if(sawPaused || gameState==1) {
-                            // A play/stop the user makes during the menu ends our ownership.
-                            owner=null;
+                    bool block=ShouldPause(gameState, spatial==null ? 0 : spatial.ReadInt32(TransportOffset),
+                                           PlayingStation(view,GetTickCount64()));
+                    if(block!=blocked) {
+                        blocked=block;
+                        pauseAttempted=false;
+                    }
+                    try {
+                        if(pendingPause!=null) {
+                            if(!pendingPause.IsCompleted)continue;
+                            var completed=pendingPause;
+                            pendingPause=null;
+                            if(!completed.GetAwaiter().GetResult()) { owner=null;continue; }
+                            Note("Spotify pause accepted.");
                         }
-                        continue;
-                    }
 
-                    if(!entered)continue;
-                    var session=manager.GetSessions().FirstOrDefault(Spotify);
-                    if(session==null)continue;
-                    var info=session.GetPlaybackInfo();
-                    if(info.PlaybackStatus!=GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing||
-                       !info.Controls.IsPauseEnabled)continue;
-                    sawPaused=false;
-                    pendingPause=session.TryPauseAsync().AsTask();
-                    owner=session;
-                } catch(Exception e) {
-                    owner=null;
-                    pendingPause=null;
-                    Note("Spotify pause control failed: "+e.GetBaseException().Message);
+                        if(owner!=null) {
+                            if(!manager.GetSessions().Any(candidate => Object.Equals(owner,candidate))) { owner=null;continue; }
+                            var status=owner.GetPlaybackInfo().PlaybackStatus;
+                            if(status==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused) {
+                                sawPaused=true;
+                                if(!blocked) {
+                                    ResumeOwnedPause(manager,owner);
+                                    owner=null;
+                                }
+                            } else if(sawPaused) {
+                                // A play/stop the user makes during the menu ends our ownership.
+                                owner=null;
+                            }
+                            continue;
+                        }
+
+                        if(!blocked||pauseAttempted)continue;
+                        var foreground=manager.GetCurrentSession();
+                        var session=manager.GetSessions().Where(Spotify)
+                            .OrderByDescending(candidate=>SessionPriority(candidate,foreground))
+                            .ThenByDescending(SessionUpdated).FirstOrDefault();
+                        if(session==null)continue;
+                        var info=session.GetPlaybackInfo();
+                        if(info.PlaybackStatus!=GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing||
+                           !info.Controls.IsPauseEnabled)continue;
+                        sawPaused=false;
+                        pauseAttempted=true;
+                        pendingPause=session.TryPauseAsync().AsTask();
+                        owner=session;
+                    } catch(Exception e) {
+                        owner=null;
+                        pendingPause=null;
+                        Note("Spotify pause control failed: "+e.GetBaseException().Message);
+                    }
+                }
+            } finally {
+                if(owner!=null && (pendingPause==null || (pendingPause.Wait(850)&&pendingPause.Result))) {
+                    // The playback status can lag the accepted pause during game shutdown.
+                    for(int attempt=0; attempt<10 && !sawPaused &&
+                        owner.GetPlaybackInfo().PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                        ++attempt) Thread.Sleep(50);
+                    ResumeOwnedPause(manager,owner);
                 }
             }
         } catch(Exception e) { Note("Spotify pause control unavailable: "+e.GetBaseException().Message); }
@@ -295,6 +322,8 @@ internal static class RadioDesktop {
     }
 
     static int SelfTest() {
+        if(!ShouldPause(2,0,true) || ShouldPause(1,0,false) ||
+           !ShouldPause(1,DirectTransport,false) || ShouldPause(1,DirectTransport,true))return 16;
         string root = Path.GetFullPath("Test Jaxe");
         string bin = Path.Combine(root, "bin");
         string jaxeExe = Path.Combine(bin, "jaxe.exe");
@@ -362,15 +391,23 @@ internal static class RadioDesktop {
                             var metadata=new Thread(()=>TrackWatcher(name,stop));
                             metadata.IsBackground=true;
                             metadata.Start();
-                            var pause=new Thread(()=>WatchGamePause(view,stop));
+                            var pause=new Thread(()=> {
+                                try {
+                                    using(var spatialMap=MemoryMappedFile.OpenExisting(@"Local\LarpSpotifySpatial-"+pid,MemoryMappedFileRights.Read))
+                                    using(var spatialView=spatialMap.CreateViewAccessor(0,24,MemoryMappedFileAccess.Read))
+                                        WatchGamePause(view,spatialView,stop);
+                                } catch(FileNotFoundException) {
+                                    WatchGamePause(view,null,stop);
+                                }
+                            });
                             pause.IsBackground=true;
                             pause.Start();
                             try {
                                 while(!game.WaitForExit(350)) {}
-                                Note("Game host exited. Metadata watcher stopped.");
+                                Note("Game host exited. Stopping the metadata watcher and restoring playback.");
                             } finally {
                                 stop.Set();
-                                bool pauseStopped=pause.Join(1100);
+                                bool pauseStopped=pause.Join(2800);
                                 if(metadata.Join(1000)&&pauseStopped)stop.Dispose();
                             }
                         }
