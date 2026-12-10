@@ -53,8 +53,9 @@ export function diagnosticReport({snapshot, spatial, metadata, viceHook, loader,
             lastSubmittedPackets: playback ? Number(playback[3]) : null,
         },
         bridge: {
-            connected: metadata.includes('Connected to LARP native radio station.'),
-            layoutRejected: metadata.includes('Bridge rejected:') && metadata.includes('installation layout'),
+            connected: metadata.includes('Connected to Jaxe/LARP native radio station.') ||
+                       metadata.includes('Connected to LARP native radio station.'),
+            layoutRejected: metadata.includes('Bridge rejected:'),
             publishedChanges: matches(metadata, /GSMTC published seq=[0-9]+/g),
             nativeTitleAccepted: viceHook.includes('Native title accepted GSMTC text'),
             nativeArtistAccepted: viceHook.includes('Native artist accepted GSMTC text'),
@@ -63,14 +64,17 @@ export function diagnosticReport({snapshot, spatial, metadata, viceHook, loader,
     };
 }
 
-export function collectDiagnostics(packageRoot, larp, mods, journal) {
+export function collectDiagnostics(packageRoot, root, mods, journal) {
     const snapshot = runAudioCheck(packageRoot, mods, '--inventory');
+    const playLog = path.join(root, 'logs', 'play.log');
+    const jaxeLog = path.join(root, 'logs', 'jaxe.log');
+    const loaderPath = fs.existsSync(playLog) ? playLog : jaxeLog;
     return diagnosticReport({
         snapshot: snapshot.stdout ?? '',
         spatial: tail(path.join(mods, 'SpotifySpatialAudio.log')),
         metadata: tail(path.join(mods, 'SpotifyRadioDesktop.log')),
         viceHook: tail(path.join(mods, 'ViceHook.log')),
-        loader: tail(path.join(larp, 'logs', 'play.log')),
+        loader: tail(loaderPath),
         installed: fs.existsSync(journal),
         viceHookPresent: fs.existsSync(path.join(mods, 'ViceHook.dll')),
     });

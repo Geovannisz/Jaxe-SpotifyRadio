@@ -271,28 +271,42 @@ internal static class RadioDesktop {
         catch(ObjectDisposedException) { }
     }
 
-    static bool MatchesLarpLayout(string helperFolder, string executable) {
-        var directory = Path.GetDirectoryName(Path.GetFullPath(executable));
-        if (!String.Equals(Path.GetFileName(executable), "larp.exe", StringComparison.OrdinalIgnoreCase))
+    static bool MatchesHostLayout(string helperFolder, string executable) {
+        var fileName = Path.GetFileName(executable);
+        bool isJaxe = String.Equals(fileName, "jaxe.exe", StringComparison.OrdinalIgnoreCase);
+        bool isLarp = String.Equals(fileName, "larp.exe", StringComparison.OrdinalIgnoreCase);
+        if (!isJaxe && !isLarp)
             return false;
+        var directory = Path.GetDirectoryName(Path.GetFullPath(executable));
         string mods = Path.GetFullPath(helperFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         if (String.Equals(mods, Path.Combine(directory, "mods"), StringComparison.OrdinalIgnoreCase))
             return true;
         var parent = Directory.GetParent(directory);
-        return parent != null && String.Equals(Path.GetFileName(directory), "bin", StringComparison.OrdinalIgnoreCase) &&
-               String.Equals(mods, Path.Combine(parent.FullName, "mods"), StringComparison.OrdinalIgnoreCase);
+        if (parent != null && String.Equals(Path.GetFileName(directory), "bin", StringComparison.OrdinalIgnoreCase) &&
+            String.Equals(mods, Path.Combine(parent.FullName, "mods"), StringComparison.OrdinalIgnoreCase))
+            return true;
+        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!String.IsNullOrEmpty(localAppData)) {
+            string appName = isJaxe ? "jaxe" : "larp";
+            if (String.Equals(mods, Path.Combine(localAppData, appName, "mods"), StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
     }
 
     static int SelfTest() {
-        string root = Path.GetFullPath("Test LARP");
+        string root = Path.GetFullPath("Test Jaxe");
         string bin = Path.Combine(root, "bin");
-        string executable = Path.Combine(bin, "larp.exe");
-        if (!MatchesLarpLayout(Path.Combine(root, "mods"), executable) ||
-            !MatchesLarpLayout(Path.Combine(bin, "mods") + Path.DirectorySeparatorChar, executable) ||
-            !MatchesLarpLayout(Path.Combine(root, "mods"), Path.Combine(root, "larp.exe")) ||
-            MatchesLarpLayout(Path.Combine(root, "other", "mods"), executable) ||
-            MatchesLarpLayout(Path.Combine(bin, "mods"), Path.Combine(bin, "other.exe")) ||
-            MatchesLarpLayout(Path.Combine(bin, "mods"), Path.Combine(root, "other", "bin", "larp.exe")))
+        string jaxeExe = Path.Combine(bin, "jaxe.exe");
+        string larpExe = Path.Combine(bin, "larp.exe");
+        if (!MatchesHostLayout(Path.Combine(root, "mods"), jaxeExe) ||
+            !MatchesHostLayout(Path.Combine(bin, "mods") + Path.DirectorySeparatorChar, jaxeExe) ||
+            !MatchesHostLayout(Path.Combine(root, "mods"), Path.Combine(root, "jaxe.exe")) ||
+            !MatchesHostLayout(Path.Combine(root, "mods"), larpExe) ||
+            !MatchesHostLayout(Path.Combine(bin, "mods"), larpExe) ||
+            MatchesHostLayout(Path.Combine(root, "other", "mods"), jaxeExe) ||
+            MatchesHostLayout(Path.Combine(bin, "mods"), Path.Combine(bin, "other.exe")) ||
+            MatchesHostLayout(Path.Combine(bin, "mods"), Path.Combine(root, "other", "bin", "jaxe.exe")))
             return 15;
         if(!SpotifyMetadataSource("SpotifyAB.SpotifyMusic_random!Spotify") ||
            !SpotifyMetadataSource(@"C:\Apps\Spotify.exe") ||
@@ -333,8 +347,8 @@ internal static class RadioDesktop {
                     log=output;
                     output.AutoFlush=true;
                     try {
-                        if(!MatchesLarpLayout(folder,game.MainModule.FileName)) {
-                            Note("Bridge rejected: SpotifyRadioMetadata.exe must be in mods beside larp.exe or in the installation root mods when larp.exe is in bin.");
+                        if(!MatchesHostLayout(folder,game.MainModule.FileName)) {
+                            Note("Bridge rejected: SpotifyRadioMetadata.exe must be in mods beside jaxe.exe/larp.exe, in installation root mods, or in %LOCALAPPDATA%\\jaxe\\mods.");
                             return 3;
                         }
                         using(var map=MemoryMappedFile.OpenExisting(name,MemoryMappedFileRights.Read))
@@ -343,7 +357,7 @@ internal static class RadioDesktop {
                                 Note("Bridge rejected: unexpected shared memory signature.");
                                 return 4;
                             }
-                            Note("Connected to LARP native radio station.");
+                            Note("Connected to Jaxe/LARP native radio station.");
                             var stop=new ManualResetEvent(false);
                             var metadata=new Thread(()=>TrackWatcher(name,stop));
                             metadata.IsBackground=true;
@@ -353,7 +367,7 @@ internal static class RadioDesktop {
                             pause.Start();
                             try {
                                 while(!game.WaitForExit(350)) {}
-                                Note("LARP exited. Metadata watcher stopped.");
+                                Note("Game host exited. Metadata watcher stopped.");
                             } finally {
                                 stop.Set();
                                 bool pauseStopped=pause.Join(1100);

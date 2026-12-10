@@ -151,14 +151,19 @@ sealed class Setup : Form
     readonly LinkLabel legal = new LinkLabel();
     readonly System.Windows.Forms.Timer refresh = new System.Windows.Forms.Timer();
     Layout layout;
-    bool busy, changing, spanish, manualGame;
+    bool busy, changing, manualGame;
+    int langIndex; // 0 = English, 1 = Español, 2 = Português (BR)
     Dictionary<string, object> lastPreview;
 
-    string T(string en, string es) { return spanish ? es : en; }
+    string T(string en, string es, string pt = null) {
+        if (langIndex == 1) return es;
+        if (langIndex == 2) return pt ?? en;
+        return en;
+    }
 
     public Setup()
     {
-        Text = "Spotify Radio Setup";
+        Text = "Jaxe Spotify Radio Setup";
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(840, 720);
@@ -168,7 +173,8 @@ sealed class Setup : Form
         Font = new Font("Segoe UI", 10);
         DoubleBuffered = true;
         BuildInterface();
-        language.SelectedIndex = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? 1 : 0;
+        var uiLang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        language.SelectedIndex = uiLang == "pt" ? 2 : (uiLang == "es" ? 1 : 0);
         Translate();
         refresh.Interval = 450;
         refresh.Tick += async (sender, e) => { refresh.Stop(); await Inspect(false); };
@@ -252,7 +258,7 @@ sealed class Setup : Form
         title.Font = new Font("Segoe UI Semibold", 30);
         header.Controls.Add(title, 0, 0);
         language.DropDownStyle = ComboBoxStyle.DropDownList;
-        language.Items.AddRange(new object[]{"English", "Español"});
+        language.Items.AddRange(new object[]{"English", "Español", "Português (BR)"});
         language.Dock = DockStyle.Top;
         language.Margin = new Padding(0, 12, 0, 0);
         language.BackColor = Card;
@@ -265,7 +271,7 @@ sealed class Setup : Form
                 e.Bounds, Foreground, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
             e.DrawFocusRectangle();
         };
-        language.SelectedIndexChanged += (sender, e) => { spanish = language.SelectedIndex == 1; Translate(); };
+        language.SelectedIndexChanged += (sender, e) => { langIndex = language.SelectedIndex; Translate(); };
         header.Controls.Add(language, 1, 0);
         Add(body, header, 60);
         Add(body, Caption(subtitle, "", 10, Green), 32);
@@ -344,29 +350,30 @@ sealed class Setup : Form
 
     void Translate()
     {
-        subtitle.Text = T("Installer  ·  v1.1.3 experimental", "Instalador  ·  v1.1.3 experimental");
-        rootLabel.Text = T("LARP installation", "Instalación de LARP");
+        subtitle.Text = T("Jaxe Edition  ·  v1.2.0", "Edición Jaxe  ·  v1.2.0", "Edição Jaxe  ·  v1.2.0");
+        rootLabel.Text = T("Jaxe / LARP installation", "Instalación de Jaxe / LARP", "Pasta do Jaxe / LARP");
         root.AccessibleName = rootLabel.Text;
-        gameLabel.Text = T("Game folder  ·  optional if LARP already knows it", "Carpeta del juego  ·  opcional si LARP ya la conoce");
+        gameLabel.Text = T("Game folder  ·  auto-detected from jaxe.ini", "Carpeta del juego  ·  detectada desde jaxe.ini", "Pasta do GTA VI  ·  detectada via jaxe.ini");
         game.AccessibleName = gameLabel.Text;
-        browse.Text = browseGame.Text = T("Browse…", "Examinar…");
-        detect.Text = T("Detect", "Detectar");
-        install.Text = T("Install", "Instalar");
-        update.Text = T("Update", "Actualizar");
-        uninstall.Text = T("Uninstall", "Desinstalar");
-        audioTitle.Text = T("Spotify audio", "Audio de Spotify");
+        browse.Text = browseGame.Text = T("Browse…", "Examinar…", "Procurar…");
+        detect.Text = T("Detect", "Detectar", "Detectar");
+        install.Text = T("Install", "Instalar", "Instalar");
+        update.Text = T("Update / Repair", "Actualizar / Reparar", "Atualizar / Reparar");
+        uninstall.Text = T("Uninstall", "Desinstalar", "Desinstalar");
+        audioTitle.Text = T("Spotify audio", "Audio de Spotify", "Áudio do Spotify");
         audioGuide.Text = T(
-            "Close LARP and play Spotify on This computer. Check your outputs, then use the mixer to move only Spotify to a physically silent alternative. Keep LARP on your usual output. Confirm and listen to the short test before opening LARP.",
-            "Cierra LARP y reproduce Spotify en Este equipo. Revisa tus salidas y usa el mezclador para asignar solo Spotify a una alternativa que no se oiga físicamente. Deja LARP en su salida habitual. Confirma y escucha la prueba breve antes de abrir LARP.");
-        setupAudio.Text = T("Set up audio", "Configurar audio");
-        mixer.Text = T("Open volume mixer", "Abrir mezclador");
-        confirm.Text = T("Confirm and test", "Confirmar y probar");
-        verify.Text = T("Test again", "Repetir prueba");
-        diagnose.Text = T("Diagnostics", "Diagnosticar");
-        legal.Text = T("Licenses", "Licencias");
+            "Close Jaxe and play Spotify on This computer. Check your outputs, then use the mixer to move only Spotify to a physically silent alternative. Keep Jaxe on your usual output. Confirm and listen to the short test before opening Jaxe.",
+            "Cierra Jaxe y reproduce Spotify en Este equipo. Revisa tus salidas y usa el mezclador para asignar solo Spotify a una alternativa que no se oiga físicamente. Deja Jaxe en su salida habitual. Confirma y escucha la prueba breve antes de abrir Jaxe.",
+            "Feche o Jaxe e toque uma música no Spotify (Neste computador). Use o mixer do Windows para mover APENAS o Spotify para uma saída silenciosa. Deixe o Jaxe na sua saída normal. Confirme e ouça o teste antes de abrir o Jaxe.");
+        setupAudio.Text = T("Set up audio", "Configurar audio", "Configurar áudio");
+        mixer.Text = T("Open volume mixer", "Abrir mezclador", "Abrir mixer de volume");
+        confirm.Text = T("Confirm and test", "Confirmar y probar", "Confirmar e testar");
+        verify.Text = T("Test again", "Repetir prueba", "Testar de novo");
+        diagnose.Text = T("Diagnostics", "Diagnosticar", "Diagnóstico");
+        legal.Text = T("Licenses", "Licencias", "Licenças");
         status.Text = layout == null
-            ? T("Choose your LARP folder to begin.", "Elige la carpeta de LARP para comenzar.")
-            : T("Installation detected.", "Instalación detectada.");
+            ? T("Choose your Jaxe folder to begin.", "Elige la carpeta de Jaxe para comenzar.", "Escolha a pasta do Jaxe para começar.")
+            : T("Installation detected.", "Instalación detectada.", "Instalação detectada.");
         UpdateButtons();
     }
 
@@ -429,9 +436,12 @@ sealed class Setup : Form
         if (String.IsNullOrWhiteSpace(input) || !Directory.Exists(input)) return null;
         var folder = new DirectoryInfo(input);
         if (Same(folder.Name, "mods") && folder.Parent != null) folder = folder.Parent;
-        if (Same(folder.Name, "bin") && folder.Parent != null && File.Exists(Path.Combine(folder.FullName, "larp.exe")))
+        if (Same(folder.Name, "bin") && folder.Parent != null &&
+            (File.Exists(Path.Combine(folder.FullName, "jaxe.exe")) || File.Exists(Path.Combine(folder.FullName, "larp.exe"))))
             folder = folder.Parent;
-        return File.Exists(Path.Combine(folder.FullName, "larp.exe")) ||
+        return File.Exists(Path.Combine(folder.FullName, "jaxe.exe")) ||
+               File.Exists(Path.Combine(folder.FullName, "bin", "jaxe.exe")) ||
+               File.Exists(Path.Combine(folder.FullName, "larp.exe")) ||
                File.Exists(Path.Combine(folder.FullName, "bin", "larp.exe")) ? folder.FullName : null;
     }
 
@@ -445,7 +455,9 @@ sealed class Setup : Form
                         using (var entry = uninstall.OpenSubKey(name)) {
                             if (entry == null) continue;
                             var title = entry.GetValue("DisplayName") as string;
-                            if (Same(title, "LARP") || (title != null && title.StartsWith("LarpCity", StringComparison.OrdinalIgnoreCase)))
+                            if (Same(title, "Jaxe") || Same(title, "LARP") ||
+                                (title != null && (title.StartsWith("LarpCity", StringComparison.OrdinalIgnoreCase) ||
+                                                   title.StartsWith("Jaxe", StringComparison.OrdinalIgnoreCase))))
                                 candidates.Add(entry.GetValue("InstallLocation") as string);
                         }
                 }
@@ -455,11 +467,12 @@ sealed class Setup : Form
     static string[] FindInstallations()
     {
         var candidates = new List<string>();
-        foreach (var process in Process.GetProcessesByName("larp"))
-            using (process) {
-                try { candidates.Add(Path.GetDirectoryName(process.MainModule.FileName)); }
-                catch (System.ComponentModel.Win32Exception) {} catch (InvalidOperationException) {}
-            }
+        foreach (var procName in new[]{"jaxe", "larp"})
+            foreach (var process in Process.GetProcessesByName(procName))
+                using (process) {
+                    try { candidates.Add(Path.GetDirectoryName(process.MainModule.FileName)); }
+                    catch (System.ComponentModel.Win32Exception) {} catch (InvalidOperationException) {}
+                }
         foreach (var start in new[]{Environment.CurrentDirectory, AppDomain.CurrentDomain.BaseDirectory}) {
             var parent = new DirectoryInfo(start);
             for (int level = 0; parent != null && level < 4; ++level, parent = parent.Parent)
@@ -472,10 +485,19 @@ sealed class Setup : Form
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
         };
-        foreach (var drive in DriveInfo.GetDrives())
-            if (drive.DriveType == DriveType.Fixed) places.Add(Path.Combine(drive.Name, "Games"));
+        foreach (var drive in DriveInfo.GetDrives()) {
+            if (drive.DriveType != DriveType.Fixed) continue;
+            places.Add(Path.Combine(drive.Name, "Games"));
+            places.Add(Path.Combine(drive.Name, "Games", "Grand Theft Auto VI"));
+            places.Add(Path.Combine(drive.Name, "GTA VI"));
+            places.Add(drive.Name);
+        }
         foreach (var place in places.Where(Directory.Exists))
-            try { candidates.AddRange(Directory.EnumerateDirectories(place, "Larp*").Take(40)); }
+            try {
+                candidates.AddRange(Directory.EnumerateDirectories(place, "Jaxe*").Take(40));
+                candidates.AddRange(Directory.EnumerateDirectories(place, "jaxe*").Take(40));
+                candidates.AddRange(Directory.EnumerateDirectories(place, "Larp*").Take(40));
+            }
             catch (IOException) {} catch (UnauthorizedAccessException) {}
         return candidates.Select(FindRoot).Where(value => value != null).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
@@ -483,7 +505,7 @@ sealed class Setup : Form
     async Task Detect()
     {
         if (busy) return;
-        Begin(T("Looking for LARP…", "Buscando LARP…"));
+        Begin(T("Looking for Jaxe / LARP…", "Buscando Jaxe / LARP…", "Procurando Jaxe / LARP…"));
         try {
             var found = await Task.Run((Func<string[]>)FindInstallations);
             if (found.Length == 1) SetRoot(found[0]);
@@ -491,7 +513,7 @@ sealed class Setup : Form
                 string chosen = ChooseInstallation(found);
                 if (chosen != null) SetRoot(chosen);
             } else {
-                status.Text = T("LARP was not detected. Select its folder using Browse.", "No se detectó LARP. Selecciona su carpeta con Examinar.");
+                status.Text = T("Jaxe was not detected. Select its folder using Browse.", "No se detectó Jaxe. Selecciona su carpeta con Examinar.", "Jaxe não detectado. Selecione a pasta usando Procurar.");
                 return;
             }
             await LoadLayout();
@@ -553,10 +575,10 @@ sealed class Setup : Form
         if (busy) return;
         var selected = FindRoot(root.Text.Trim());
         if (selected == null) {
-            if (showInvalid) ShowError(new InvalidOperationException("LARP executable was not found."));
+            if (showInvalid) ShowError(new InvalidOperationException("Jaxe/LARP executable was not found."));
             return;
         }
-        Begin(T("Checking the installation…", "Comprobando la instalación…"));
+        Begin(T("Checking the installation…", "Comprobando la instalación…", "Verificando a instalação…"));
         try { await LoadLayout(); }
         catch (Exception error) { ShowError(error); }
         finally { End(); }
@@ -565,7 +587,7 @@ sealed class Setup : Form
     async Task LoadLayout(bool report = true)
     {
         string selected = FindRoot(root.Text.Trim());
-        if (selected == null) throw new InvalidOperationException("LARP executable was not found.");
+        if (selected == null) throw new InvalidOperationException("Jaxe/LARP executable was not found.");
         string result = await Task.Run(() => engine.Run("status", selected, null, stage => {}));
         layout = new JavaScriptSerializer().Deserialize<Layout>(result);
         changing = true;
@@ -603,19 +625,20 @@ sealed class Setup : Form
             details.Text = result;
             await LoadLayout(false);
             switch (action) {
-                case "install": status.Text = T("Installed. Configure Spotify audio before opening LARP.", "Instalado. Configura el audio de Spotify antes de abrir LARP."); break;
-                case "update": status.Text = T("Updated. Your configuration was preserved.", "Actualizado. Se conservó tu configuración."); break;
-                case "uninstall": status.Text = T("Uninstalled. Original game resources were restored.", "Desinstalado. Se restauraron los recursos originales."); break;
+                case "install": status.Text = T("Installed. Configure Spotify audio before opening Jaxe.", "Instalado. Configura el audio de Spotify antes de abrir Jaxe.", "Instalado! Configure o áudio do Spotify antes de abrir o Jaxe."); break;
+                case "update": status.Text = T("Updated / Repaired. Your configuration was preserved.", "Actualizado / Reparado. Se conservó tu configuración.", "Atualizado / Reparado! Suas configurações foram mantidas."); break;
+                case "uninstall": status.Text = T("Uninstalled. Original game resources were restored.", "Desinstalado. Se restauraron los recursos originales.", "Desinstalado. Arquivos originais do jogo restaurados."); break;
                 default:
                     RememberPreview(result);
                     bool heard = MessageBox.Show(this,
                         T("Did you hear your Spotify song through your usual speakers or headphones?",
-                          "¿Oíste tu canción de Spotify por tus altavoces o auriculares habituales?"),
+                          "¿Oíste tu canción de Spotify por tus altavoces o auriculares habituales?",
+                          "Você ouviu sua música do Spotify pelos seus fones ou caixas de som normais?"),
                         verify.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
                     if (lastPreview != null) lastPreview["heard"] = heard;
                     status.ForeColor = heard ? Green : Warning;
-                    status.Text = heard ? T("Audio test passed. You can open LARP.", "Prueba de audio superada. Ya puedes abrir LARP.")
-                                        : T("Check headphone or speaker volume and repeat the test.", "Revisa el volumen de tus auriculares o altavoces y repite la prueba.");
+                    status.Text = heard ? T("Audio test passed. You can open Jaxe!", "Prueba de audio superada. ¡Ya puedes abrir Jaxe!", "Teste de áudio aprovado! Já pode abrir o Jaxe!")
+                                        : T("Check headphone or speaker volume and repeat the test.", "Revisa el volumen de tus auriculares o altavoces y repite la prueba.", "Verifique o volume do fone/caixa de som e repita o teste.");
                     break;
             }
         } catch (Exception error) {
@@ -735,13 +758,13 @@ sealed class Setup : Form
         string message = error.Message;
         var checks = AudioResults(message);
         if (checks.Count > 0) status.Text = AudioAdvice(Int32.Parse(checks[checks.Count-1].Groups[1].Value, CultureInfo.InvariantCulture));
-        else if (message.Contains("Close LARP")) status.Text = T("Close LARP and its helpers, then retry. You can leave Spotify open.", "Cierra LARP y sus auxiliares. Puedes dejar Spotify abierto.");
-        else if (message.Contains("output") || message.Contains("Audio route")) status.Text = T("Spotify output could not be verified. Check the mixer and try again.", "No se pudo verificar la salida de Spotify. Revisa el mezclador y vuelve a intentar.");
+        else if (message.Contains("Close Jaxe") || message.Contains("Close LARP")) status.Text = T("Close Jaxe/LARP and its helpers, then retry. You can leave Spotify open.", "Cierra Jaxe/LARP y sus auxiliares. Puedes dejar Spotify abierto.", "Feche o Jaxe e os auxiliares, depois tente novamente. Pode deixar o Spotify aberto.");
+        else if (message.Contains("output") || message.Contains("Audio route")) status.Text = T("Spotify output could not be verified. Check the mixer and try again.", "No se pudo verificar la salida de Spotify. Revisa el mezclador y vuelve a intentar.", "Não foi possível verificar a saída do Spotify. Confira o mixer e tente de novo.");
         else if (message.Contains("Unsupported") || message.Contains("Original backup") || message.Contains("resource"))
-            status.Text = T("The game resources or backups did not pass verification. See details.", "Los recursos del juego o sus respaldos no pasaron la verificación. Revisa los detalles.");
-        else if (message.Contains("ViceHook.dll")) status.Text = T("ViceHook is missing from the selected mods folder.", "Falta ViceHook en la carpeta de mods seleccionada.");
-        else if (message.Contains("LARP executable")) status.Text = T("Select the LARP root containing larp.exe or bin.", "Selecciona la raíz de LARP que contiene larp.exe o bin.");
-        else if (message.Contains("game-dir.txt")) status.Text = T("Select the game folder and try again.", "Selecciona la carpeta del juego y vuelve a intentar.");
+            status.Text = T("The game resources or backups did not pass verification. See details.", "Los recursos del juego o sus respaldos no pasaron la verificación. Revisa los detalles.", "Os arquivos do jogo ou backups falharam na verificação. Veja os detalhes.");
+        else if (message.Contains("ViceHook.dll")) status.Text = T("ViceHook is missing from the selected mods folder.", "Falta ViceHook en la carpeta de mods seleccionada.", "ViceHook.dll não encontrado na pasta mods selecionada.");
+        else if (message.Contains("executable")) status.Text = T("Select the Jaxe root containing jaxe.exe or bin\\jaxe.exe.", "Selecciona la raíz de Jaxe que contiene jaxe.exe o bin\\jaxe.exe.", "Selecione a pasta raiz do Jaxe (contendo jaxe.exe ou bin\\jaxe.exe).");
+        else if (message.Contains("game folder") || message.Contains("game-dir.txt")) status.Text = T("Select the GTA VI game folder and try again.", "Selecciona la carpeta del juego y vuelve a intentar.", "Selecione a pasta do GTA VI e tente novamente.");
         else status.Text = T("The operation could not finish. See details below.", "La operación no se completó. Consulta los detalles.");
     }
 
@@ -753,14 +776,14 @@ sealed class Setup : Form
             var mods = Path.Combine(bin, "mods");
             Directory.CreateDirectory(mods);
             try {
-                File.WriteAllText(Path.Combine(bin, "larp.exe"), "");
+                File.WriteAllText(Path.Combine(bin, "jaxe.exe"), "");
                 File.WriteAllText(Path.Combine(mods, "ViceHook.dll"), "");
                 if (!Same(FindRoot(mods), path) || !Same(FindRoot(bin), path)) return 11;
                 var result = new JavaScriptSerializer().Deserialize<Layout>(driver.Run("status", path, null, stage => {}));
                 if (!Same(result.root, path) || !Same(result.mods, mods) || result.installed || !result.viceHook) return 12;
             } finally {
                 File.Delete(Path.Combine(mods, "ViceHook.dll"));
-                File.Delete(Path.Combine(bin, "larp.exe"));
+                File.Delete(Path.Combine(bin, "jaxe.exe"));
                 Directory.Delete(mods);
                 Directory.Delete(bin);
                 Directory.Delete(path);
