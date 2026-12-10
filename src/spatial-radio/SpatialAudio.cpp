@@ -228,6 +228,7 @@ int checkSpotifyRoute(AudioRouting& routing, SpatialBridge* spatial, HANDLE game
         if (endpoints.otherProcess && !endpoints.targetProcess && routing.autoRouting()) {
             if (checkedSink != endpoints.sink) {
                 checkedSink = endpoints.sink;
+                routing.ensureSinkMuted(endpoints.sink);
                 ComPtr<IAudioClient> capture;
                 sinkCaptures = SUCCEEDED(openProcessCapture(GetCurrentProcessId(), capture)) &&
                     checkMutedCapture(capture.Get(), devices.Get(), endpoints.sink.c_str());

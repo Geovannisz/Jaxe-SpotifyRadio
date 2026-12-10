@@ -140,6 +140,13 @@ public:
         return state;
     }
 
+    void ensureSinkMuted(const std::wstring& sink) {
+        if (manualSink_.empty() && setDeviceMute(sink, TRUE)) {
+            sink_ = sink;
+            sinkMutedByUs_ = true;
+        }
+    }
+
     bool redirect(DWORD pid, const std::wstring& sink) {
         if (!pid || pid == 0xffffffff || sink.empty() || !manualSink_.empty()) return false;
         const auto image = spotifyImage(pid);
