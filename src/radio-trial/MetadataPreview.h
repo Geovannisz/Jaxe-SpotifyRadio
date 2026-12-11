@@ -12,7 +12,7 @@ constexpr uint32_t rawProperty = 0x6844ca32;
 constexpr uint32_t styleProperty = 0xb90f95b4;
 // The prefab binds this style to the false branch of _isAudioEnabled.
 constexpr uint32_t radioOffStyle = 0x44fe7615;
-constexpr char spotifyLabel[] = "Spotify Radio";
+const char* stationLabel = "Spotify Radio";
 using Update = void (*)(uintptr_t, const uint32_t*);
 using SetRaw = void (*)(uintptr_t, const char*);
 
@@ -128,7 +128,7 @@ void update(uintptr_t widget, const uint32_t* property) {
     const bool stationNameUpdate = name == mediaTitle && *property == rawProperty;
     const bool replaceLabel = stationNameUpdate && isStockWkttLabel(widget);
     if (stationNameUpdate) {
-        spotifyBatch = replaceLabel || rawEquals(widget, spotifyLabel, true);
+        spotifyBatch = replaceLabel || rawEquals(widget, stationLabel, true);
         labelTime = GetTickCount64();
         offInBatch = false;
         if (spotifyBatch) reportOnce(1, "[SpotifyMetadataPreview] Native Spotify Radio label observed.");
@@ -144,8 +144,8 @@ void update(uintptr_t widget, const uint32_t* property) {
     if (name == mediaTitle || *property == rawProperty) {
         original(widget, property);
         if (replaceLabel) {
-            applyText(widget, spotifyLabel);
-            if (rawEquals(widget, spotifyLabel)) {
+            applyText(widget, stationLabel);
+            if (rawEquals(widget, stationLabel)) {
                 reportOnce(16, "[SpotifyMetadataPreview] Replaced WKTT label in the native selector.");
             }
         }

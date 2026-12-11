@@ -17,9 +17,9 @@ using Microsoft.Win32;
 
 [assembly: AssemblyProduct("Spotify Radio Installer")]
 [assembly: AssemblyTitle("Spotify Radio Installer")]
-[assembly: AssemblyVersion("1.4.1.0")]
-[assembly: AssemblyFileVersion("1.4.1.0")]
-[assembly: AssemblyInformationalVersion("1.4.1")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyInformationalVersion("1.5.0")]
 
 sealed class Engine : IDisposable
 {
@@ -367,7 +367,7 @@ sealed class Setup : Form
 
     void Translate()
     {
-        subtitle.Text = T("Jaxe Edition  ·  v1.4.1");
+        subtitle.Text = T("Jaxe Edition  ·  v1.5.0");
         rootLabel.Text = T("Jaxe / LARP installation");
         root.AccessibleName = rootLabel.Text;
         gameLabel.Text = T("Game folder  ·  auto-detected from jaxe.ini");

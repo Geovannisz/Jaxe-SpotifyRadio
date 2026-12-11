@@ -1,22 +1,9 @@
-#include <cstddef>
 #include <string>
-
-constexpr size_t textCapacity = 192;
-struct DesktopBridge {
-    uint32_t magic;
-    volatile LONG active;
-    volatile LONG64 tick;
-    volatile LONG sequence;
-    uint32_t titleSize, artistSize;
-    volatile LONG pauseStatus;
-    char title[textCapacity], artist[textCapacity];
-};
-static_assert(sizeof(DesktopBridge) == 416 && offsetof(DesktopBridge, title) == 32 &&
-              offsetof(DesktopBridge, artist) == 224 && offsetof(DesktopBridge, pauseStatus) == 28);
+#include "DesktopBridgeLayout.h"
 
 HMODULE radioModule;
 
-DesktopBridge* startDesktop() {
+DesktopBridge* startDesktop(bool playLocalMusic) {
     wchar_t path[MAX_PATH]{};
     const DWORD length = GetModuleFileNameW(radioModule, path, MAX_PATH);
     if (!length || length >= MAX_PATH) return nullptr;
@@ -41,12 +28,14 @@ DesktopBridge* startDesktop() {
         return nullptr;
     }
 
+    bridge->magic = desktopBridgeMagic;
+    if (playLocalMusic) return bridge;
+
     const auto executable = folder + L"\\SpotifyRadioMetadata.exe";
     auto command = L"\"" + executable + L"\" " + pid;
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
-    bridge->magic = 0x53505231;
     if (CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
                        nullptr, folder.c_str(), &startup, &process)) {
         CloseHandle(process.hThread);
@@ -64,7 +53,7 @@ DesktopBridge* startDesktop() {
     return nullptr;
 }
 
-void showNowPlaying(const DesktopBridge& bridge, LONG& previous) {
+void showNowPlaying(const DesktopBridge& bridge, const char* stationLabel, LONG& previous) {
     const LONG sequence = bridge.sequence;
     if (!sequence || (sequence & 1) || sequence == previous) return;
     MemoryBarrier();
@@ -79,7 +68,7 @@ void showNowPlaying(const DesktopBridge& bridge, LONG& previous) {
     if (!titleSize) return;
 
     char notice[420]{};
-    std::snprintf(notice, sizeof(notice), "Spotify Radio | %s%s%s",
-                  title, artistSize ? " - " : "", artist);
+    std::snprintf(notice, sizeof(notice), "%s | %s%s%s",
+                  stationLabel, title, artistSize ? " - " : "", artist);
     showNotification(notice);
 }

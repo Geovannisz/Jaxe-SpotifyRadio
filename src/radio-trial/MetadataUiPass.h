@@ -43,7 +43,7 @@ void refreshTrack(uintptr_t context, LONG sequence) {
         return;
     }
     const auto label = liveText(registry, count, mediaIndex.load(std::memory_order_relaxed), mediaTitle);
-    if (!label || !rawEquals(label, spotifyLabel, true)) {
+    if (!label || !rawEquals(label, stationLabel, true)) {
         traceUi(UiEvent::LayoutLabel, sequence, label ? "layout label differs" : "layout label unresolved");
         return;
     }

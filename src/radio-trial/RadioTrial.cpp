@@ -308,7 +308,7 @@ bool spotifyReceiverOn(uintptr_t base, const vehicle_position::Entity& handle, b
     return sample.receiverAllowed;
 }
 
-SpatialBridge* startSpatial() {
+SpatialBridge* startSpatial(bool playLocalMusic) {
     const auto pid = std::to_wstring(GetCurrentProcessId());
     const auto name = L"Local\\LarpSpotifySpatial-" + pid;
     HANDLE mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
@@ -324,6 +324,7 @@ SpatialBridge* startSpatial() {
         if (slash != std::wstring::npos) {
             const auto executable = full.substr(0, slash) + L"\\SpotifySpatialAudio.exe";
             auto command = L"\"" + executable + L"\" " + pid;
+            if (playLocalMusic) command += L" local";
             STARTUPINFOW startup{sizeof(STARTUPINFOW)};
             PROCESS_INFORMATION process{};
             if (CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
@@ -349,7 +350,15 @@ void trial() {
         logLine("[RadioSpatial] Camera, vehicle or receiver check failed.");
         return;
     }
-    auto* spatial = startSpatial();
+    const auto directory = moduleDirectory(radioModule);
+    wchar_t source[32]{};
+    if (!directory.empty()) {
+        const auto settings = directory + L"SpotifyRadio.ini";
+        GetPrivateProfileStringW(L"Radio", L"Source", L"Spotify", source, ARRAYSIZE(source), settings.c_str());
+    }
+    const bool playLocalMusic = _wcsicmp(source, L"Local") == 0;
+    metadata_preview::stationLabel = playLocalMusic ? "Local Radio" : "Spotify Radio";
+    auto* spatial = startSpatial(playLocalMusic);
     if (!spatial) {
         logLine("[RadioSpatial] Could not launch spatial audio helper.");
         return;
@@ -412,9 +421,9 @@ void trial() {
     } else if (!metadata_preview::installUiPass(base)) {
         logLine("[SpotifyMetadataPreview] Live refresh unavailable on this executable.");
     }
-    auto* bridge = startDesktop();
+    auto* bridge = startDesktop(playLocalMusic);
     metadata_preview::desktop.store(bridge, std::memory_order_release);
-    if (!bridge) logLine("[RadioTrial] Spotify desktop audio is unavailable.");
+    if (!bridge) logLine("[RadioTrial] Radio metadata and pause synchronization are unavailable.");
     if (bridge && pause_signal::supported(base)) {
         try {
             std::thread(pause_signal::run, base, bridge, spatial).detach();
@@ -484,12 +493,12 @@ void trial() {
             const LONG stationState = (active ? 1 : 0) | (selected && seated && !receiverOff ? 2 : 0);
             InterlockedExchange(&bridge->active, stationState);
             InterlockedExchange64(&bridge->tick, static_cast<LONG64>(GetTickCount64()));
-            if (active) showNowPlaying(*bridge, displayedSequence);
+            if (active) showNowPlaying(*bridge, metadata_preview::stationLabel, displayedSequence);
             else if (!selected) displayedSequence = 0;
         }
         if (selected && !wasSelected) {
             logLine("[RadioTrial] Confirmed selection: spotify_radio.");
-            showNotification("Spotify Radio");
+            showNotification(metadata_preview::stationLabel);
         } else if (!selected && wasSelected) {
             logLine("[RadioTrial] Left spotify_radio.");
         }

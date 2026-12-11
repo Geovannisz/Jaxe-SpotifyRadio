@@ -33,7 +33,7 @@ export function diagnosticReport({snapshot, spatial, metadata, viceHook, loader,
         .slice(-12).map(result => Number(result[1]));
     return {
         format: 'spotify-radio-setup-diagnostics/1',
-        setup: '1.4.1',
+        setup: '1.5.0',
         managedInstallation: installed,
         viceHookPresent,
         audio: {

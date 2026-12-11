@@ -1,17 +1,17 @@
 # Spotify Radio for Jaxe
 
-Spotify Radio adds your Spotify Desktop playback to the WKTT slot in Jaxe. Tune to the station in a vehicle to open Spotify and resume its current playback queue. Once installed, the mod starts with Jaxe.
+Spotify Radio adds Spotify Desktop playback or your own music files to the WKTT slot in Jaxe. In Spotify mode, tuning to the station opens Spotify and resumes its current queue. Once installed, the mod starts with Jaxe.
 
-**[Download v1.4.1](https://github.com/Geovannisz/Jaxe-SpotifyRadio/releases/tag/v1.4.1)**
+**[Download v1.5.0](https://github.com/Geovannisz/Jaxe-SpotifyRadio/releases/tag/v1.5.0)**
 
 ## Requirements
 
 - Windows 11 x64, Jaxe with **Mods** enabled and a compatible game build. The installer verifies the two game resources it edits using SHA-256. The plugin verifies runtime signatures before registering the station.
 - The installer reuses a Jaxe-compatible `ViceHook.dll` in the active mods folder. If it is missing, setup provides the verified ViceHook 0.3.2 script loader. The package includes the radio mod, Node.js runtime and third-party notices.
-- Spotify Desktop installed and signed in, with something in its playback queue. Use **This computer** for playback and **System default** as Spotify's audio output. Windows captures local Spotify Desktop audio.
-- One playback output is sufficient for direct mode. Spatial mode uses an additional silent output, such as an unmonitored VB-CABLE. Virtual audio drivers are installed separately.
+- For Spotify mode, use Spotify Desktop signed in with something in its playback queue. Select **This computer** for playback and **System default** as Spotify's audio output. Windows captures local Spotify Desktop audio.
+- One playback output is sufficient for Local Radio and direct Spotify playback. Spatial Spotify playback uses an additional silent output, such as an unmonitored VB-CABLE. Virtual audio drivers are installed separately.
 
-The installer opens in English. Its language menu also offers Spanish, Brazilian Portuguese, French, German, Russian, Turkish, Simplified Chinese, Traditional Chinese, Korean and Japanese. The in-game station name is **Spotify Radio** across game languages.
+The installer opens in English. Its language menu also offers Spanish, Brazilian Portuguese, French, German, Russian, Turkish, Simplified Chinese, Traditional Chinese, Korean and Japanese. The station appears as **Spotify Radio** or **Local Radio**, depending on the selected source.
 
 ## Install or update
 
@@ -27,6 +27,26 @@ On Jaxe installations with `bin\jaxe.exe`, setup puts the station and its loader
 - **Spatial mode.** The mod tries to route Spotify to a verified silent output and plays the processed signal through the main output. The Spotify player can keep advancing silently while the receiver is off. The vehicle, station and game pause state determine what you hear.
 - **Direct mode.** With one output, or when spatial routing cannot be established, Spotify plays through its usual device. The mod pauses playback when the game is paused or the radio is inaudible. It resumes playback when the station can be heard. Position, filters and INI gain settings apply to spatial mode.
 - **On exit.** The mod restores the Spotify output assignment it changed in Windows. If Spotify Radio started a paused track, it pauses that Spotify session again. If Spotify was already playing and the mod paused it during gameplay, it resumes it. If Spotify was closed first, the audio helper can wait for it to reopen to finish route recovery.
+
+## Local Radio
+
+Starting with 1.5.0, the station can play your own MP3 and WAV files. Spotify remains the default source.
+
+1. Close Jaxe. Find `SpotifyRadio.ini` in the active mods folder (`bin\mods` with the current Jaxe launcher).
+2. Create a folder called `User Music` beside the INI and copy your audio files directly into it.
+3. Set `Source=Local` in the `[Radio]` section. If your INI predates this setting, add the two lines below.
+4. Start Jaxe and tune to **Local Radio** in the WKTT slot. The radio wheel uses the same icon for both sources.
+
+```ini
+[Radio]
+Source=Local
+```
+
+The folder is scanned at launch. By default, the station loops through every supported file in filename order. To customize the selection or order, add a UTF-8 file named `playlist.m3u8` inside `User Music` and list one filename per line, including its extension. Entries are limited to music files in that folder. An empty or unusable playlist falls back to filename order.
+
+Tracks resume from the current position after pausing the game, turning off the radio, or leaving audible range. The radio displays the filename without its extension as the track title. Local Radio uses Windows Media Foundation and the default playback output. Spotify Desktop and a silent audio device are optional for installations that use only local files.
+
+Set `Source=Spotify` and restart Jaxe to return to Spotify playback.
 
 ## Optional spatial audio setup
 

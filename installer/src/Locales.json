@@ -1,7 +1,7 @@
 {
   "en": {
     "Wait for the current operation to finish.": "Wait for the current operation to finish.",
-    "Jaxe Edition  ·  v1.4.1": "Jaxe Edition  ·  v1.4.1",
+    "Jaxe Edition  ·  v1.5.0": "Jaxe Edition  ·  v1.5.0",
     "Jaxe / LARP installation": "Jaxe / LARP installation",
     "Game folder  ·  auto-detected from jaxe.ini": "Game folder  ·  auto-detected from jaxe.ini",
     "Browse…": "Browse…",
@@ -80,7 +80,7 @@
   },
   "es": {
     "Wait for the current operation to finish.": "Espera a que termine la operación en curso.",
-    "Jaxe Edition  ·  v1.4.1": "Edición Jaxe  ·  v1.4.1",
+    "Jaxe Edition  ·  v1.5.0": "Edición Jaxe  ·  v1.5.0",
     "Jaxe / LARP installation": "Instalación de Jaxe / LARP",
     "Game folder  ·  auto-detected from jaxe.ini": "Carpeta del juego  ·  detectada desde jaxe.ini",
     "Browse…": "Examinar…",
@@ -159,7 +159,7 @@
   },
   "pt": {
     "Wait for the current operation to finish.": "Aguarde a operação atual terminar.",
-    "Jaxe Edition  ·  v1.4.1": "Edição Jaxe  ·  v1.4.1",
+    "Jaxe Edition  ·  v1.5.0": "Edição Jaxe  ·  v1.5.0",
     "Jaxe / LARP installation": "Pasta do Jaxe / LARP",
     "Game folder  ·  auto-detected from jaxe.ini": "Pasta do GTA VI  ·  detectada via jaxe.ini",
     "Browse…": "Procurar…",
@@ -238,7 +238,7 @@
   },
   "fr": {
     "Wait for the current operation to finish.": "Attendez la fin de l’opération.",
-    "Jaxe Edition  ·  v1.4.1": "Édition Jaxe · v1.4.1",
+    "Jaxe Edition  ·  v1.5.0": "Édition Jaxe · v1.5.0",
     "Jaxe / LARP installation": "Installation Jaxe / LARP",
     "Game folder  ·  auto-detected from jaxe.ini": "Dossier du jeu · détecté via jaxe.ini",
     "Browse…": "Parcourir…",
@@ -317,7 +317,7 @@
   },
   "de": {
     "Wait for the current operation to finish.": "Warten Sie, bis der Vorgang abgeschlossen ist.",
-    "Jaxe Edition  ·  v1.4.1": "Jaxe-Edition · v1.4.1",
+    "Jaxe Edition  ·  v1.5.0": "Jaxe-Edition · v1.5.0",
     "Jaxe / LARP installation": "Jaxe-/LARP-Installation",
     "Game folder  ·  auto-detected from jaxe.ini": "Spielordner · aus jaxe.ini erkannt",
     "Browse…": "Durchsuchen…",
@@ -396,7 +396,7 @@
   },
   "ru": {
     "Wait for the current operation to finish.": "Дождитесь завершения операции.",
-    "Jaxe Edition  ·  v1.4.1": "Издание для Jaxe · v1.4.1",
+    "Jaxe Edition  ·  v1.5.0": "Издание для Jaxe · v1.5.0",
     "Jaxe / LARP installation": "Установка Jaxe / LARP",
     "Game folder  ·  auto-detected from jaxe.ini": "Папка игры · определяется по jaxe.ini",
     "Browse…": "Обзор…",
@@ -475,7 +475,7 @@
   },
   "tr": {
     "Wait for the current operation to finish.": "Geçerli işlem bitene kadar bekleyin.",
-    "Jaxe Edition  ·  v1.4.1": "Jaxe Sürümü · v1.4.1",
+    "Jaxe Edition  ·  v1.5.0": "Jaxe Sürümü · v1.5.0",
     "Jaxe / LARP installation": "Jaxe / LARP kurulumu",
     "Game folder  ·  auto-detected from jaxe.ini": "Oyun klasörü · jaxe.ini üzerinden algılandı",
     "Browse…": "Gözat…",
@@ -554,7 +554,7 @@
   },
   "zh-Hans": {
     "Wait for the current operation to finish.": "请等待当前操作完成。",
-    "Jaxe Edition  ·  v1.4.1": "Jaxe 版 · v1.4.1",
+    "Jaxe Edition  ·  v1.5.0": "Jaxe 版 · v1.5.0",
     "Jaxe / LARP installation": "Jaxe / LARP 安装位置",
     "Game folder  ·  auto-detected from jaxe.ini": "游戏文件夹 · 从 jaxe.ini 自动识别",
     "Browse…": "浏览…",
@@ -633,7 +633,7 @@
   },
   "zh-Hant": {
     "Wait for the current operation to finish.": "請等待目前的作業完成。",
-    "Jaxe Edition  ·  v1.4.1": "Jaxe 版 · v1.4.1",
+    "Jaxe Edition  ·  v1.5.0": "Jaxe 版 · v1.5.0",
     "Jaxe / LARP installation": "Jaxe / LARP 安裝位置",
     "Game folder  ·  auto-detected from jaxe.ini": "遊戲資料夾 · 從 jaxe.ini 自動偵測",
     "Browse…": "瀏覽…",
@@ -712,7 +712,7 @@
   },
   "ja": {
     "Wait for the current operation to finish.": "現在の処理が終わるまでお待ちください。",
-    "Jaxe Edition  ·  v1.4.1": "Jaxe 版 · v1.4.1",
+    "Jaxe Edition  ·  v1.5.0": "Jaxe 版 · v1.5.0",
     "Jaxe / LARP installation": "Jaxe / LARP のインストール先",
     "Game folder  ·  auto-detected from jaxe.ini": "ゲームフォルダー · jaxe.ini から検出",
     "Browse…": "参照…",
@@ -791,7 +791,7 @@
   },
   "ko": {
     "Wait for the current operation to finish.": "현재 작업이 끝날 때까지 기다려 주세요.",
-    "Jaxe Edition  ·  v1.4.1": "Jaxe 에디션 · v1.4.1",
+    "Jaxe Edition  ·  v1.5.0": "Jaxe 에디션 · v1.5.0",
     "Jaxe / LARP installation": "Jaxe / LARP 설치 위치",
     "Game folder  ·  auto-detected from jaxe.ini": "게임 폴더 · jaxe.ini에서 검색",
     "Browse…": "찾아보기…",

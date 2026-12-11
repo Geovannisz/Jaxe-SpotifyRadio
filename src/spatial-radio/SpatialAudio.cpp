@@ -22,6 +22,7 @@
 #include "SpatialMix.h"
 #include "SpatialBridge.h"
 #include "SpatialProcessor.h"
+#include "LocalMusic.h"
 
 using Microsoft::WRL::ComPtr;
 using Microsoft::WRL::RuntimeClass;
@@ -526,14 +527,15 @@ int main(int argc, char** argv) {
     const auto directory = moduleDirectory();
     if (directory.empty()) return 1;
     DWORD pid = 0;
-    if (argc == 2 && argv[1][0] >= '0' && argv[1][0] <= '9') {
+    const bool local = argc == 3 && std::string_view(argv[2]) == "local";
+    if ((argc == 2 || local) && argv[1][0] >= '0' && argv[1][0] <= '9') {
         char* end = nullptr;
         const auto number = std::strtoul(argv[1], &end, 10);
         if (end && !*end && number && number != ULONG_MAX) pid = static_cast<DWORD>(number);
     }
     std::unique_ptr<void, HandleCloser> owner;
     std::unique_ptr<void, HandleCloser> handoff;
-    if (pid) {
+    if (pid && !local) {
         owner.reset(CreateMutexW(nullptr, FALSE, L"Local\\LarpSpotifyAudioRouteOwner"));
         handoff.reset(CreateEventW(nullptr, FALSE, FALSE, L"Local\\LarpSpotifyAudioRouteHandoff"));
         if (!owner || !handoff) return 3;
@@ -607,7 +609,15 @@ int main(int argc, char** argv) {
     const HANDLE mapping = OpenFileMappingW(FILE_MAP_WRITE, FALSE, name);
     auto* spatial = mapping ? static_cast<SpatialBridge*>(MapViewOfFile(mapping, FILE_MAP_WRITE, 0, 0,
                                                                          sizeof(SpatialBridge))) : nullptr;
-    if (game && spatial) {
+    int result = (game && spatial) ? 0 : 3;
+    if (game && spatial && local) {
+        try {
+            result = local_music::play(pid, game, *spatial, directory);
+        } catch (const std::exception& error) {
+            std::printf("Local Radio: playback could not continue (%s).\n", error.what());
+            result = 5;
+        }
+    } else if (game && spatial) {
         AudioRouting routing(ini.c_str());
         int previousStatus = 0;
         RouteAttempt attempt;
@@ -631,9 +641,8 @@ int main(int argc, char** argv) {
     if (spatial) UnmapViewOfFile(spatial);
     if (mapping) CloseHandle(mapping);
     if (game) CloseHandle(game);
-    const int result = (game && spatial) ? 0 : 3;
     RoUninitialize();
     std::fclose(stdout);
-    ReleaseMutex(owner.get());
+    if (owner) ReleaseMutex(owner.get());
     return result;
 }
