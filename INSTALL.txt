@@ -1,4 +1,4 @@
-SPOTIFY RADIO FOR JAXE | 1.5.0
+SPOTIFY RADIO FOR JAXE | 1.5.1
 
 1. Close Jaxe and wait for the radio helpers to exit.
 2. Run JaxeSpotifyRadioSetup.exe. Select the Jaxe root and choose Install or
@@ -12,9 +12,9 @@ In Spotify, select This computer for playback and System default for
 audio output. Direct mode needs one playback device. Spatial mode uses
 a secondary silent output. Use Set up audio to check an optional route.
 
-For Local Radio, set Source=Local under [Radio] in SpotifyRadio.ini.
-Put MP3 or WAV files in a User Music folder beside that INI, then start Jaxe
-and tune to Local Radio. Set Source=Spotify to switch back.
+For Local Radio, choose Use Local Radio in the installer after installing.
+Choose Open User Music folder and add MP3 or WAV files. Start Jaxe and tune
+to Local Radio. Choose Use Spotify in the installer to switch back.
 
 For troubleshooting or to read the source:
 https://github.com/Geovannisz/Jaxe-SpotifyRadio

@@ -78,6 +78,51 @@ function readJaxeIni(root) {
     return out;
 }
 
+function radioSettings(mods) {
+    const file = path.join(mods, 'SpotifyRadio.ini');
+    const data = exists(file) ? fs.readFileSync(file) : Buffer.alloc(0);
+    const utf16 = data[0] === 0xff && data[1] === 0xfe;
+    const utf8Bom = data[0] === 0xef && data[1] === 0xbb && data[2] === 0xbf;
+    const bom = data.subarray(0, utf16 ? 2 : utf8Bom ? 3 : 0);
+    // Preserve ANSI and UTF-8 bytes verbatim. Only the ASCII section and key are edited.
+    const encoding = utf16 ? 'utf16le' : 'latin1';
+    const text = data.subarray(bom.length).toString(encoding);
+    const header = /^[\t ]*\[Radio\][\t ]*(?:\r?\n|$)/im.exec(text);
+    const start = header ? header.index + header[0].length : text.length;
+    const tail = text.slice(start);
+    const next = tail.search(/^[\t ]*\[/m);
+    const end = next < 0 ? text.length : start + next;
+    const body = text.slice(start, end);
+    const entry = /^[\t ]*Source[\t ]*=[\t ]*([^\r\n]*)/im.exec(body);
+    const value = entry?.[1].trim().replace(/^"(.*)"$|^'(.*)'$/, '$1$2');
+    return {file, text, encoding, bom, header, start, end, body, entry,
+        source: value?.toLowerCase() === 'local' ? 'Local' : 'Spotify'};
+}
+
+function saveRadioSource(mods, source) {
+    const settings = radioSettings(mods);
+    assert(exists(settings.file), 'SpotifyRadio.ini is missing. Run Update / Repair first.');
+    const {file, text, encoding, bom, header, start, end, body, entry} = settings;
+    assert(!text.includes('\0'), 'SpotifyRadio.ini uses an unsupported character encoding.');
+    const newline = /\r?\n/.exec(text)?.[0] ?? '\r\n';
+    const prefix = text.slice(0, start);
+    const separator = prefix && !prefix.endsWith('\n') ? newline : '';
+    const setting = 'Source=' + source;
+    const updated = entry
+        ? prefix + body.slice(0, entry.index) + setting + body.slice(entry.index + entry[0].length) + text.slice(end)
+        : prefix + separator + (header ? '' : '[Radio]' + newline) + setting + newline + text.slice(start);
+    if (text === updated) return;
+    const stage = fs.mkdtempSync(path.join(mods, '.spotify-radio-source-'));
+    const temporary = path.join(stage, 'SpotifyRadio.ini');
+    try {
+        fs.writeFileSync(temporary, Buffer.concat([bom, Buffer.from(updated, encoding)]));
+        fs.renameSync(temporary, file);
+    } finally {
+        if (exists(temporary)) fs.unlinkSync(temporary);
+        fs.rmdirSync(stage);
+    }
+}
+
 function ensureJaxeModsEnabled(root) {
     const iniPath = path.join(root, 'jaxe.ini');
     if (!exists(iniPath)) return false;
@@ -262,8 +307,9 @@ async function update(root, mods, journal, modsSource) {
 
 async function main() {
     const [action, hostArg = '.', gameArg] = process.argv.slice(2);
-    assert(['install', 'update', 'audio', 'verify-audio', 'scan-audio', 'uninstall', 'status', 'diagnose'].includes(action),
-        'Usage: node Install.mjs install|update|audio|uninstall|status <Jaxe/LARP folder> [game folder]');
+    assert(['install', 'update', 'audio', 'verify-audio', 'scan-audio', 'uninstall', 'status', 'diagnose',
+        'source-local', 'source-spotify'].includes(action),
+        'Usage: node Install.mjs install|update|audio|uninstall|status|source-local|source-spotify <Jaxe/LARP folder> [game folder]');
     const {root, mods, journal} = installationLayout(hostArg);
 
     if (action === 'status') {
@@ -280,6 +326,7 @@ async function main() {
             mods,
             game,
             installed,
+            source: installed ? radioSettings(mods).source : 'Spotify',
             viceHook: exists(path.join(mods, 'ViceHook.dll')),
             isJaxe: exists(path.join(root, 'bin', 'jaxe.exe')) || exists(path.join(root, 'jaxe.exe')),
             modsEnabled: ini.Mods !== 'Off',
@@ -303,6 +350,12 @@ async function main() {
 
     requireStopped();
     console.log('@stage:checks');
+
+    if (action === 'source-local' || action === 'source-spotify') {
+        assert(exists(journal), 'Install Spotify Radio first.');
+        saveRadioSource(mods, action === 'source-local' ? 'Local' : 'Spotify');
+        return;
+    }
 
     if (action === 'update') {
         const modsSource = resolveModsSource();

@@ -1,7 +1,7 @@
 {
   "en": {
     "Wait for the current operation to finish.": "Wait for the current operation to finish.",
-    "Jaxe Edition  ·  v1.5.0": "Jaxe Edition  ·  v1.5.0",
+    "Jaxe Edition  ·  v1.5.1": "Jaxe Edition  ·  v1.5.1",
     "Jaxe / LARP installation": "Jaxe / LARP installation",
     "Game folder  ·  auto-detected from jaxe.ini": "Game folder  ·  auto-detected from jaxe.ini",
     "Browse…": "Browse…",
@@ -76,11 +76,17 @@
     "Select the GTA VI game folder and try again.": "Select the GTA VI game folder and try again.",
     "The operation could not finish. See details below.": "The operation could not finish. See details below.",
     "Connect a separate silent output to configure spatial audio.": "Connect a separate silent output to configure spatial audio.",
-    "ViceHook will be installed": "ViceHook will be installed"
+    "ViceHook will be installed": "ViceHook will be installed",
+    "Use Spotify": "Use Spotify",
+    "Use Local Radio": "Use Local Radio",
+    "Open User Music folder": "Open User Music folder",
+    "Music source: {0}": "Music source: {0}",
+    "Music source": "Music source",
+    "Music source saved. Open Jaxe to use it.": "Music source saved. Open Jaxe to use it."
   },
   "es": {
     "Wait for the current operation to finish.": "Espera a que termine la operación en curso.",
-    "Jaxe Edition  ·  v1.5.0": "Edición Jaxe  ·  v1.5.0",
+    "Jaxe Edition  ·  v1.5.1": "Edición Jaxe  ·  v1.5.1",
     "Jaxe / LARP installation": "Instalación de Jaxe / LARP",
     "Game folder  ·  auto-detected from jaxe.ini": "Carpeta del juego  ·  detectada desde jaxe.ini",
     "Browse…": "Examinar…",
@@ -155,11 +161,17 @@
     "Select the GTA VI game folder and try again.": "Selecciona la carpeta del juego y vuelve a intentar.",
     "The operation could not finish. See details below.": "La operación no se completó. Consulta los detalles.",
     "Connect a separate silent output to configure spatial audio.": "Conecta una salida silenciosa separada para configurar el audio espacial.",
-    "ViceHook will be installed": "Se instalará ViceHook"
+    "ViceHook will be installed": "Se instalará ViceHook",
+    "Use Spotify": "Usar Spotify",
+    "Use Local Radio": "Usar radio local",
+    "Open User Music folder": "Abrir carpeta User Music",
+    "Music source: {0}": "Fuente de música: {0}",
+    "Music source": "Fuente de música",
+    "Music source saved. Open Jaxe to use it.": "Fuente guardada. Abre Jaxe para usarla."
   },
   "pt": {
     "Wait for the current operation to finish.": "Aguarde a operação atual terminar.",
-    "Jaxe Edition  ·  v1.5.0": "Edição Jaxe  ·  v1.5.0",
+    "Jaxe Edition  ·  v1.5.1": "Edição Jaxe  ·  v1.5.1",
     "Jaxe / LARP installation": "Pasta do Jaxe / LARP",
     "Game folder  ·  auto-detected from jaxe.ini": "Pasta do GTA VI  ·  detectada via jaxe.ini",
     "Browse…": "Procurar…",
@@ -234,11 +246,17 @@
     "Select the GTA VI game folder and try again.": "Selecione a pasta do GTA VI e tente novamente.",
     "The operation could not finish. See details below.": "A operação falhou. Veja os detalhes abaixo.",
     "Connect a separate silent output to configure spatial audio.": "Conecte uma saída silenciosa separada para configurar o áudio espacial.",
-    "ViceHook will be installed": "O ViceHook será instalado"
+    "ViceHook will be installed": "O ViceHook será instalado",
+    "Use Spotify": "Usar Spotify",
+    "Use Local Radio": "Usar rádio local",
+    "Open User Music folder": "Abrir pasta User Music",
+    "Music source: {0}": "Fonte de música: {0}",
+    "Music source": "Fonte de música",
+    "Music source saved. Open Jaxe to use it.": "Fonte salva. Abra o Jaxe para usá-la."
   },
   "fr": {
     "Wait for the current operation to finish.": "Attendez la fin de l’opération.",
-    "Jaxe Edition  ·  v1.5.0": "Édition Jaxe · v1.5.0",
+    "Jaxe Edition  ·  v1.5.1": "Édition Jaxe · v1.5.1",
     "Jaxe / LARP installation": "Installation Jaxe / LARP",
     "Game folder  ·  auto-detected from jaxe.ini": "Dossier du jeu · détecté via jaxe.ini",
     "Browse…": "Parcourir…",
@@ -313,11 +331,17 @@
     "Select the GTA VI game folder and try again.": "Sélectionnez le dossier de GTA VI et réessayez.",
     "The operation could not finish. See details below.": "Échec de l’opération. Consultez les détails ci-dessous.",
     "Connect a separate silent output to configure spatial audio.": "Ajoutez une sortie séparée et silencieuse pour l’audio spatial.",
-    "ViceHook will be installed": "ViceHook sera installé"
+    "ViceHook will be installed": "ViceHook sera installé",
+    "Use Spotify": "Utiliser Spotify",
+    "Use Local Radio": "Utiliser la radio locale",
+    "Open User Music folder": "Ouvrir le dossier User Music",
+    "Music source: {0}": "Source musicale : {0}",
+    "Music source": "Source musicale",
+    "Music source saved. Open Jaxe to use it.": "Source enregistrée. Ouvrez Jaxe pour l’utiliser."
   },
   "de": {
     "Wait for the current operation to finish.": "Warten Sie, bis der Vorgang abgeschlossen ist.",
-    "Jaxe Edition  ·  v1.5.0": "Jaxe-Edition · v1.5.0",
+    "Jaxe Edition  ·  v1.5.1": "Jaxe-Edition · v1.5.1",
     "Jaxe / LARP installation": "Jaxe-/LARP-Installation",
     "Game folder  ·  auto-detected from jaxe.ini": "Spielordner · aus jaxe.ini erkannt",
     "Browse…": "Durchsuchen…",
@@ -392,11 +416,17 @@
     "Select the GTA VI game folder and try again.": "Wählen Sie den GTA-VI-Ordner und versuchen Sie es erneut.",
     "The operation could not finish. See details below.": "Der Vorgang ist fehlgeschlagen. Details stehen unten.",
     "Connect a separate silent output to configure spatial audio.": "Für räumlichen Ton benötigen Sie einen separaten stummen Ausgang.",
-    "ViceHook will be installed": "ViceHook wird installiert"
+    "ViceHook will be installed": "ViceHook wird installiert",
+    "Use Spotify": "Spotify verwenden",
+    "Use Local Radio": "Lokales Radio verwenden",
+    "Open User Music folder": "Ordner User Music öffnen",
+    "Music source: {0}": "Musikquelle: {0}",
+    "Music source": "Musikquelle",
+    "Music source saved. Open Jaxe to use it.": "Musikquelle gespeichert. Starte Jaxe, um sie zu verwenden."
   },
   "ru": {
     "Wait for the current operation to finish.": "Дождитесь завершения операции.",
-    "Jaxe Edition  ·  v1.5.0": "Издание для Jaxe · v1.5.0",
+    "Jaxe Edition  ·  v1.5.1": "Издание для Jaxe · v1.5.1",
     "Jaxe / LARP installation": "Установка Jaxe / LARP",
     "Game folder  ·  auto-detected from jaxe.ini": "Папка игры · определяется по jaxe.ini",
     "Browse…": "Обзор…",
@@ -471,11 +501,17 @@
     "Select the GTA VI game folder and try again.": "Выберите папку GTA VI и повторите попытку.",
     "The operation could not finish. See details below.": "Не удалось завершить операцию. Подробности ниже.",
     "Connect a separate silent output to configure spatial audio.": "Для пространственного звука нужен отдельный тихий выход.",
-    "ViceHook will be installed": "ViceHook будет установлен"
+    "ViceHook will be installed": "ViceHook будет установлен",
+    "Use Spotify": "Использовать Spotify",
+    "Use Local Radio": "Использовать локальное радио",
+    "Open User Music folder": "Открыть папку User Music",
+    "Music source: {0}": "Источник музыки: {0}",
+    "Music source": "Источник музыки",
+    "Music source saved. Open Jaxe to use it.": "Источник сохранён. Запустите Jaxe, чтобы его использовать."
   },
   "tr": {
     "Wait for the current operation to finish.": "Geçerli işlem bitene kadar bekleyin.",
-    "Jaxe Edition  ·  v1.5.0": "Jaxe Sürümü · v1.5.0",
+    "Jaxe Edition  ·  v1.5.1": "Jaxe Sürümü · v1.5.1",
     "Jaxe / LARP installation": "Jaxe / LARP kurulumu",
     "Game folder  ·  auto-detected from jaxe.ini": "Oyun klasörü · jaxe.ini üzerinden algılandı",
     "Browse…": "Gözat…",
@@ -550,11 +586,17 @@
     "Select the GTA VI game folder and try again.": "GTA VI klasörünü seçip yeniden deneyin.",
     "The operation could not finish. See details below.": "İşlem tamamlanamadı. Aşağıdaki ayrıntılara bakın.",
     "Connect a separate silent output to configure spatial audio.": "Uzamsal ses için ayrı bir sessiz çıkış bağlayın.",
-    "ViceHook will be installed": "ViceHook kurulacak"
+    "ViceHook will be installed": "ViceHook kurulacak",
+    "Use Spotify": "Spotify kullan",
+    "Use Local Radio": "Yerel radyoyu kullan",
+    "Open User Music folder": "User Music klasörünü aç",
+    "Music source: {0}": "Müzik kaynağı: {0}",
+    "Music source": "Müzik kaynağı",
+    "Music source saved. Open Jaxe to use it.": "Müzik kaynağı kaydedildi. Kullanmak için Jaxe’i açın."
   },
   "zh-Hans": {
     "Wait for the current operation to finish.": "请等待当前操作完成。",
-    "Jaxe Edition  ·  v1.5.0": "Jaxe 版 · v1.5.0",
+    "Jaxe Edition  ·  v1.5.1": "Jaxe 版 · v1.5.1",
     "Jaxe / LARP installation": "Jaxe / LARP 安装位置",
     "Game folder  ·  auto-detected from jaxe.ini": "游戏文件夹 · 从 jaxe.ini 自动识别",
     "Browse…": "浏览…",
@@ -629,11 +671,17 @@
     "Select the GTA VI game folder and try again.": "请选择 GTA VI 文件夹后重试。",
     "The operation could not finish. See details below.": "操作未完成。请查看下方详情。",
     "Connect a separate silent output to configure spatial audio.": "配置空间音频前请连接一个独立的静音输出。",
-    "ViceHook will be installed": "将安装 ViceHook"
+    "ViceHook will be installed": "将安装 ViceHook",
+    "Use Spotify": "使用 Spotify",
+    "Use Local Radio": "使用本地电台",
+    "Open User Music folder": "打开 User Music 文件夹",
+    "Music source: {0}": "音乐来源：{0}",
+    "Music source": "音乐来源",
+    "Music source saved. Open Jaxe to use it.": "音乐来源已保存。启动 Jaxe 即可使用。"
   },
   "zh-Hant": {
     "Wait for the current operation to finish.": "請等待目前的作業完成。",
-    "Jaxe Edition  ·  v1.5.0": "Jaxe 版 · v1.5.0",
+    "Jaxe Edition  ·  v1.5.1": "Jaxe 版 · v1.5.1",
     "Jaxe / LARP installation": "Jaxe / LARP 安裝位置",
     "Game folder  ·  auto-detected from jaxe.ini": "遊戲資料夾 · 從 jaxe.ini 自動偵測",
     "Browse…": "瀏覽…",
@@ -708,11 +756,17 @@
     "Select the GTA VI game folder and try again.": "請選擇 GTA VI 資料夾後重試。",
     "The operation could not finish. See details below.": "作業未完成。請查看下方詳細資料。",
     "Connect a separate silent output to configure spatial audio.": "設定空間音訊前，請連接一個獨立的靜音輸出。",
-    "ViceHook will be installed": "將安裝 ViceHook"
+    "ViceHook will be installed": "將安裝 ViceHook",
+    "Use Spotify": "使用 Spotify",
+    "Use Local Radio": "使用本機電台",
+    "Open User Music folder": "開啟 User Music 資料夾",
+    "Music source: {0}": "音樂來源：{0}",
+    "Music source": "音樂來源",
+    "Music source saved. Open Jaxe to use it.": "音樂來源已儲存。啟動 Jaxe 即可使用。"
   },
   "ja": {
     "Wait for the current operation to finish.": "現在の処理が終わるまでお待ちください。",
-    "Jaxe Edition  ·  v1.5.0": "Jaxe 版 · v1.5.0",
+    "Jaxe Edition  ·  v1.5.1": "Jaxe 版 · v1.5.1",
     "Jaxe / LARP installation": "Jaxe / LARP のインストール先",
     "Game folder  ·  auto-detected from jaxe.ini": "ゲームフォルダー · jaxe.ini から検出",
     "Browse…": "参照…",
@@ -787,11 +841,17 @@
     "Select the GTA VI game folder and try again.": "GTA VI のフォルダーを選んで再試行してください。",
     "The operation could not finish. See details below.": "処理を完了できませんでした。下の詳細を確認してください。",
     "Connect a separate silent output to configure spatial audio.": "空間オーディオには無音の別出力を接続してください。",
-    "ViceHook will be installed": "ViceHook をインストールします"
+    "ViceHook will be installed": "ViceHook をインストールします",
+    "Use Spotify": "Spotify を使う",
+    "Use Local Radio": "ローカルラジオを使う",
+    "Open User Music folder": "User Music フォルダーを開く",
+    "Music source: {0}": "音楽ソース: {0}",
+    "Music source": "音楽ソース",
+    "Music source saved. Open Jaxe to use it.": "音楽ソースを保存しました。Jaxe を起動すると使えます。"
   },
   "ko": {
     "Wait for the current operation to finish.": "현재 작업이 끝날 때까지 기다려 주세요.",
-    "Jaxe Edition  ·  v1.5.0": "Jaxe 에디션 · v1.5.0",
+    "Jaxe Edition  ·  v1.5.1": "Jaxe 에디션 · v1.5.1",
     "Jaxe / LARP installation": "Jaxe / LARP 설치 위치",
     "Game folder  ·  auto-detected from jaxe.ini": "게임 폴더 · jaxe.ini에서 검색",
     "Browse…": "찾아보기…",
@@ -866,6 +926,12 @@
     "Select the GTA VI game folder and try again.": "GTA VI 게임 폴더를 선택하고 다시 시도하세요.",
     "The operation could not finish. See details below.": "작업을 완료하지 못했습니다. 아래 상세 정보를 확인하세요.",
     "Connect a separate silent output to configure spatial audio.": "공간 음향을 설정하려면 소리가 들리지 않는 별도 출력을 연결하세요.",
-    "ViceHook will be installed": "ViceHook가 설치됩니다"
+    "ViceHook will be installed": "ViceHook가 설치됩니다",
+    "Use Spotify": "Spotify 사용",
+    "Use Local Radio": "로컬 라디오 사용",
+    "Open User Music folder": "User Music 폴더 열기",
+    "Music source: {0}": "음악 소스: {0}",
+    "Music source": "음악 소스",
+    "Music source saved. Open Jaxe to use it.": "음악 소스를 저장했습니다. Jaxe를 실행하여 사용하세요."
   }
 }

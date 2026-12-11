@@ -47,7 +47,9 @@ try {
         }
         RunEngine 'install' $root $game
         $status = RunEngine 'status' $root $null | ConvertFrom-Json
-        if (!$status.installed -or !$status.viceHook) { throw 'Installation or loader status not detected.' }
+        if (!$status.installed -or !$status.viceHook -or $status.source -ne 'Spotify') {
+            throw 'Installation, loader or default source was not detected.'
+        }
         $loader = Digest "$mods/ViceHook.dll"
         if ($kind -eq 'root' -and $loader -ne 'A3BAF57EBE495979EE49126096110A0F1BD1DB4A056108F329834700AB0981C3') {
             throw 'Fresh installation did not install the verified loader.'
@@ -69,6 +71,30 @@ try {
             (Compare-Object $patch ($paths | ForEach-Object { Digest (Join-Path $game $_) }))) {
             throw 'Update changed configuration or resources.'
         }
+        $iniFile = "$mods/SpotifyRadio.ini"
+        $beforeSource = [IO.File]::ReadAllText($iniFile)
+        if ($kind -eq 'root') {
+            $beforeSource = [regex]::Replace($beforeSource, '(?ms)\A\[Radio\].*?(?=^\[Spatial\])', '')
+            [IO.File]::WriteAllText($iniFile, $beforeSource)
+        } else {
+            [IO.File]::WriteAllText($iniFile, $beforeSource, [Text.Encoding]::Unicode)
+        }
+        $originalSource = Digest $iniFile
+        RunEngine 'source-local' $root $null
+        $local = RunEngine 'status' $root $null | ConvertFrom-Json
+        $updatedSource = [IO.File]::ReadAllText($iniFile)
+        if ($local.source -ne 'Local' -or $updatedSource -notmatch '(?m)^Source=Local\r?$') {
+            throw "Could not select Local Radio for $kind."
+        }
+        if ($kind -eq 'root' -and !$updatedSource.StartsWith($beforeSource, [StringComparison]::Ordinal)) {
+            throw 'Adding a missing Radio section modified existing settings.'
+        }
+        RunEngine 'source-spotify' $root $null
+        $spotify = RunEngine 'status' $root $null | ConvertFrom-Json
+        if ($spotify.source -ne 'Spotify' -or ($kind -eq 'bin' -and (Digest $iniFile) -ne $originalSource)) {
+            throw 'Changing the source back did not preserve the other settings or the INI encoding.'
+        }
+        $ini = Digest $iniFile
         if ($kind -eq 'bin') {
             $fake = Start-Process -FilePath $fixtureExe -WindowStyle Hidden -PassThru
             try {
@@ -79,6 +105,12 @@ try {
                     $blocked = $true
                 }
                 if (!$blocked -or (Digest "$mods/SpotifyRadio.ini") -ne $ini) { throw 'Audio setup was not blocked.' }
+                $blocked = $false
+                try { RunEngine 'source-local' $root $null } catch {
+                    if ($_.Exception.Message -notmatch 'Setup stopped before making changes') { throw }
+                    $blocked = $true
+                }
+                if (!$blocked -or (Digest $iniFile) -ne $ini) { throw 'Source change was not blocked.' }
             } finally {
                 if (!$fake.HasExited) { Stop-Process -Id $fake.Id }
             }

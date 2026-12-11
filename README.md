@@ -2,7 +2,7 @@
 
 Spotify Radio adds Spotify Desktop playback or your own music files to the WKTT slot in Jaxe. In Spotify mode, tuning to the station opens Spotify and resumes its current queue. Once installed, the mod starts with Jaxe.
 
-**[Download v1.5.0](https://github.com/Geovannisz/Jaxe-SpotifyRadio/releases/tag/v1.5.0)**
+**[Download v1.5.1](https://github.com/Geovannisz/Jaxe-SpotifyRadio/releases/tag/v1.5.1)**
 
 ## Requirements
 
@@ -30,23 +30,17 @@ On Jaxe installations with `bin\jaxe.exe`, setup puts the station and its loader
 
 ## Local Radio
 
-Starting with 1.5.0, the station can play your own MP3 and WAV files. Spotify remains the default source.
+Starting with 1.5.1, the station can play your own MP3 and WAV files. Spotify remains the default source.
 
-1. Close Jaxe. Find `SpotifyRadio.ini` in the active mods folder (`bin\mods` with the current Jaxe launcher).
-2. Create a folder called `User Music` beside the INI and copy your audio files directly into it.
-3. Set `Source=Local` in the `[Radio]` section. If your INI predates this setting, add the two lines below.
-4. Start Jaxe and tune to **Local Radio** in the WKTT slot. The radio wheel uses the same icon for both sources.
-
-```ini
-[Radio]
-Source=Local
-```
+1. Close Jaxe and open `JaxeSpotifyRadioSetup.exe`. Install the mod if it is not already installed.
+2. Under **Music source**, choose **Use Local Radio**. Then select **Open User Music folder** and copy your MP3 or WAV files directly into the folder.
+3. Start Jaxe and tune to **Local Radio** in the WKTT slot. The radio wheel uses the same icon for both sources.
 
 The folder is scanned at launch. By default, the station loops through every supported file in filename order. To customize the selection or order, add a UTF-8 file named `playlist.m3u8` inside `User Music` and list one filename per line, including its extension. Entries are limited to music files in that folder. An empty or unusable playlist falls back to filename order.
 
 Tracks resume from the current position after pausing the game, turning off the radio, or leaving audible range. The radio displays the filename without its extension as the track title. Local Radio uses Windows Media Foundation and the default playback output. Spotify Desktop and a silent audio device are optional for installations that use only local files.
 
-Set `Source=Spotify` and restart Jaxe to return to Spotify playback.
+To return to Spotify, close Jaxe and choose **Use Spotify** in the installer. The selection is saved in `SpotifyRadio.ini` beside `User Music` (in `bin\mods` with the current Jaxe launcher).
 
 ## Optional spatial audio setup
 

@@ -17,9 +17,9 @@ using Microsoft.Win32;
 
 [assembly: AssemblyProduct("Spotify Radio Installer")]
 [assembly: AssemblyTitle("Spotify Radio Installer")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
-[assembly: AssemblyInformationalVersion("1.5.0")]
+[assembly: AssemblyVersion("1.5.1.0")]
+[assembly: AssemblyFileVersion("1.5.1.0")]
+[assembly: AssemblyInformationalVersion("1.5.1")]
 
 sealed class Engine : IDisposable
 {
@@ -126,6 +126,7 @@ sealed class Layout
     public string root { get; set; }
     public string mods { get; set; }
     public string game { get; set; }
+    public string source { get; set; }
     public bool installed { get; set; }
     public bool viceHook { get; set; }
 }
@@ -143,11 +144,12 @@ sealed class Setup : Form
     readonly ComboBox language = new ComboBox();
     readonly TextBox root = new TextBox(), game = new TextBox(), details = new TextBox();
     readonly Label subtitle = new Label(), rootLabel = new Label(), gameLabel = new Label(),
-        state = new Label(), audioTitle = new Label(), audioGuide = new Label(), status = new Label();
+        state = new Label(), audioTitle = new Label(), audioGuide = new Label(), status = new Label(),
+        sourceTitle = new Label();
     readonly Button browse = new Button(), browseGame = new Button(), detect = new Button(),
         install = new Button(), update = new Button(), uninstall = new Button(),
         mixer = new Button(), confirm = new Button(), verify = new Button(), setupAudio = new Button(),
-        diagnose = new Button();
+        diagnose = new Button(), useSpotify = new Button(), useLocal = new Button(), openMusic = new Button();
     readonly ProgressBar progress = new ProgressBar();
     readonly LinkLabel legal = new LinkLabel();
     readonly System.Windows.Forms.Timer refresh = new System.Windows.Forms.Timer();
@@ -291,7 +293,8 @@ sealed class Setup : Form
         Add(body, header, 60);
         Add(body, Caption(subtitle, "", 10, Green), 32);
         Add(body, Caption(rootLabel, "", 11, Foreground), 32);
-        foreach (var button in new[]{browse, browseGame, detect, update, uninstall, mixer, confirm, verify, setupAudio, diagnose}) Style(button, false);
+        foreach (var button in new[]{browse, browseGame, detect, update, uninstall, mixer, confirm, verify,
+                setupAudio, diagnose, useSpotify, useLocal, openMusic}) Style(button, false);
         Style(install, true);
         Field(root);
         Field(game);
@@ -315,15 +318,18 @@ sealed class Setup : Form
         Add(body, Caption(state, "", 10, Muted), 29);
         Add(body, Row(install, update, uninstall), 45);
 
+        Add(body, Caption(sourceTitle, "", 11, Foreground), 27);
+        Add(body, Row(useSpotify, useLocal, openMusic), 45);
+
         var audio = Table(1);
         audio.Padding = new Padding(15, 7, 15, 8);
         audio.BackColor = Card;
         Add(audio, Caption(audioTitle, "", 12, Foreground), 32);
-        Add(audio, Caption(audioGuide, "", 10, Muted), 71);
+        Add(audio, Caption(audioGuide, "", 10, Muted), 54);
         var audioButtons = Row(setupAudio, mixer, confirm, verify, diagnose);
         audioButtons.WrapContents = true;
         Add(audio, audioButtons, 92);
-        Add(body, audio, 210);
+        Add(body, audio, 193);
 
         Add(body, Caption(status, "", 10, Green), 38);
         progress.Dock = DockStyle.Fill;
@@ -355,6 +361,9 @@ sealed class Setup : Form
         install.Click += async (sender, e) => await Operate("install");
         update.Click += async (sender, e) => await Operate("update");
         uninstall.Click += async (sender, e) => await Operate("uninstall");
+        useSpotify.Click += async (sender, e) => await Operate("source-spotify");
+        useLocal.Click += async (sender, e) => await Operate("source-local");
+        openMusic.Click += (sender, e) => OpenMusicFolder();
         mixer.Click += (sender, e) => {
             try { Process.Start("ms-settings:apps-volume"); }
             catch (Exception error) { ShowError(error); }
@@ -367,7 +376,7 @@ sealed class Setup : Form
 
     void Translate()
     {
-        subtitle.Text = T("Jaxe Edition  ·  v1.5.0");
+        subtitle.Text = T("Jaxe Edition  ·  v1.5.1");
         rootLabel.Text = T("Jaxe / LARP installation");
         root.AccessibleName = rootLabel.Text;
         gameLabel.Text = T("Game folder  ·  auto-detected from jaxe.ini");
@@ -377,6 +386,9 @@ sealed class Setup : Form
         install.Text = T("Install");
         update.Text = T("Update / Repair");
         uninstall.Text = T("Uninstall");
+        useSpotify.Text = T("Use Spotify");
+        useLocal.Text = T("Use Local Radio");
+        openMusic.Text = T("Open User Music folder");
         audioTitle.Text = T("Spotify audio");
         audioGuide.Text = T("Tune to Spotify Radio to open Spotify and resume playback. A silent alternate output enables spatial audio.");
         setupAudio.Text = T("Set up audio");
@@ -400,6 +412,13 @@ sealed class Setup : Form
         install.Enabled = ready && !layout.installed;
         update.Enabled = ready && layout.installed;
         uninstall.Enabled = confirm.Enabled = verify.Enabled = ready && layout.installed;
+        openMusic.Enabled = ready && layout.installed;
+        bool local = layout != null && Same(layout.source, "Local");
+        useSpotify.Enabled = openMusic.Enabled && local;
+        useLocal.Enabled = openMusic.Enabled && !local;
+        sourceTitle.Text = layout != null && layout.installed
+            ? String.Format(T("Music source: {0}"), local ? "Local Radio" : "Spotify")
+            : T("Music source");
         setupAudio.Enabled = diagnose.Enabled = ready;
         foreach (var button in new[]{install, update}) {
             button.BackColor = button.Enabled ? Green : Card;
@@ -421,6 +440,16 @@ sealed class Setup : Form
     }
 
     static bool Same(string left, string right) { return String.Equals(left, right, StringComparison.OrdinalIgnoreCase); }
+
+    void OpenMusicFolder()
+    {
+        if (busy || layout == null || !layout.installed) return;
+        try {
+            string folder = Path.Combine(layout.mods, "User Music");
+            Directory.CreateDirectory(folder);
+            Process.Start(new ProcessStartInfo(folder) {UseShellExecute = true});
+        } catch (Exception error) { ShowError(error); }
+    }
 
     string Browse(string current)
     {
@@ -641,6 +670,10 @@ sealed class Setup : Form
                 case "install": status.Text = T("Installed. Open Jaxe and tune to Spotify Radio."); break;
                 case "update": status.Text = T("Updated / Repaired. Your configuration was preserved."); break;
                 case "uninstall": status.Text = T("Uninstalled. Original game resources were restored."); break;
+                case "source-local":
+                case "source-spotify":
+                    status.Text = T("Music source saved. Open Jaxe to use it.");
+                    break;
                 default:
                     RememberPreview(result);
                     bool heard = MessageBox.Show(this,
@@ -791,8 +824,21 @@ sealed class Setup : Form
             if (form.locale != "en" || form.install.Text != "Install" || form.language.Items.Count != LocaleIds.Length) return 15;
             for (int index = 0; index < LocaleIds.Length; ++index) {
                 form.language.SelectedIndex = index;
-                if (form.install.Text != Translations[LocaleIds[index]]["Install"] || form.locale != LocaleIds[index]) return 16;
+                var messages = Translations[LocaleIds[index]];
+                if (form.install.Text != messages["Install"] || form.locale != LocaleIds[index] ||
+                    form.useLocal.Text != messages["Use Local Radio"] ||
+                    form.useSpotify.Text != messages["Use Spotify"] ||
+                    form.openMusic.Text != messages["Open User Music folder"]) return 16;
             }
+            if (form.useLocal.Enabled || form.useSpotify.Enabled || form.openMusic.Enabled) return 17;
+            string rootFolder = Path.GetTempPath();
+            form.layout = new Layout {root = rootFolder, mods = Path.Combine(rootFolder, "mods"),
+                installed = true, source = "Spotify"};
+            form.UpdateButtons();
+            if (!form.useLocal.Enabled || form.useSpotify.Enabled || !form.openMusic.Enabled) return 18;
+            form.layout.source = "Local";
+            form.UpdateButtons();
+            if (form.useLocal.Enabled || !form.useSpotify.Enabled || !form.openMusic.Enabled) return 19;
         }
         using (var driver = new Engine()) {
             string path = Path.Combine(Path.GetTempPath(), "Spotify setup test " + Guid.NewGuid().ToString("N"));
