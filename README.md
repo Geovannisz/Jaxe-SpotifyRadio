@@ -32,10 +32,10 @@ Start the game from **Jaxe** for this release. It loads the radio and ViceHook t
 5. Choose **Use Spotify** or **Use Local Radio** in setup. For Spotify with your regular headphones or speakers, select **Use Spotify's normal output** and check the Spotify device in **Windows Settings > System > Sound > Volume mixer**. Assign Spotify to **Default** or to your usual device. For local files, follow [Local Radio](#local-radio).
 6. Open Jaxe, turn on **System > Mods**, and start story mode or free roam. Get into a vehicle, turn on its radio, and tune to **Spotify Radio** or **Local Radio** in the WKTT slot. Allow Spotify a few seconds to open. If the queue is empty, choose a track or playlist once in Spotify.
 
-| Setup field | Which folder to select |
+| What setup asks for | Which directory to select |
 | --- | --- |
 | **Jaxe / LARP installation** | Your Jaxe launcher folder. Look for `jaxe.ini` and either `jaxe.exe` or a `bin` subfolder containing `jaxe.exe`. If you see `bin\jaxe.exe`, select the folder one level above `bin`. |
-| **Game folder** | Your GTA VI data folder. Select the folder that directly contains `data.rpf`. It can be on a different drive or in a different location from the Jaxe launcher. |
+| **Game Directory** | Your GTA VI data directory. Select the directory that directly contains `data.rpf`. It can be on a different drive or in a different location from the Jaxe launcher. |
 
 To test the setup, switch to another station, return to the radio, and then exit the game with Spotify still open. The custom audio should go quiet when you switch away, and Windows should give Spotify back its usual output at exit. If the game started Spotify playback, the player should be paused afterward. This Spotify path was tested in-game on Jaxe **2026.12.12.2** on Windows 11 x64.
 
@@ -90,7 +90,7 @@ To return to Spotify, close Jaxe and choose **Use Spotify** in the installer. Th
 | The station is missing after a Jaxe update | Close Jaxe and run **Update / Repair**. Turn on **System > Mods** and remove `JAXE_NO_MODS=1` from Advanced switches if present. Use a vehicle in story or free roam. |
 | WKTT still plays its own audio or another radio takes over | Test with one radio replacement enabled. Jaxe's **Get Custom Radio** installs a separate VISE add-on. Report both add-ons and their versions if they conflict. |
 | Some local tracks are skipped | Check whether Windows can open them. Use unprotected files. Windows N editions may require the optional Media Feature Pack for Local Radio. |
-| Setup says the game folder changed | Close Jaxe, uninstall from the previous managed installation, then install against the new game folder. Keep a copy of your playlist and tracks when moving between folders. |
+| The configured game directory changed | Close Jaxe, uninstall from the previous managed installation, then install again using the new game directory. Keep a copy of your playlist and tracks when moving between directories. |
 
 **Diagnostics** saves a JSON report with the launcher version when available, mod loading and station registration status, the game resource checks and audio counters. It omits personal paths, track names and device names. Generate it after reproducing the issue. Include the Jaxe build, console profile, radio source and actions immediately before the issue, such as turning the radio off or changing station.
 
