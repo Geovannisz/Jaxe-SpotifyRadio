@@ -12,10 +12,10 @@ Run `JaxeSpotifyRadioSetup.exe` and select the Jaxe root folder, or extract the 
 
 ## Verify
 
-Run `build-all.cmd` first, then run verification with a compatible game folder.
+Run `build-all.cmd` first. In PowerShell, replace `PASTE_YOUR_GTA_VI_DATA_FOLDER_HERE` with the full path of the folder that directly contains `data.rpf`.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Verify.ps1 -GameFolder "C:\Games\Grand Theft Auto VI\game"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\Verify.ps1 -GameFolder "PASTE_YOUR_GTA_VI_DATA_FOLDER_HERE"
 ```
 
 The verification uses copies of the game resources. It checks installation and removal, migration from `mods` to `bin\mods`, preservation of settings and other mods, and the guard against changes while Jaxe is running.

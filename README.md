@@ -27,10 +27,15 @@ Start the game from **Jaxe** for this release. It loads the radio and ViceHook t
 
 1. Close the game and the Jaxe launcher. Wait a few seconds for the radio helpers to exit.
 2. Open **JaxeSpotifyRadioSetup-v1.6.0.exe** from the release page. Use the language menu in the upper-right corner if needed.
-3. Check the **Jaxe / LARP installation** field. If detection misses your installation, click **Browse** and pick the Jaxe folder containing `jaxe.exe` or `bin\jaxe.exe`. On a new installation, if the **Game folder** field is empty, browse to the folder containing `data.rpf`.
+3. Check the two folder fields. If detection misses a folder, click **Browse** beside that field and use the table below.
 4. Click **Install** for a new setup or **Update / Repair** for an existing one. Wait for setup to finish. Repair reinstalls missing mod files and reapplies the icon and label if a game update restored supported stock files. If setup reports an unknown resource, record the error and export **Diagnostics**.
 5. Choose **Use Spotify** or **Use Local Radio** in setup. For Spotify with your regular headphones or speakers, select **Use Spotify's normal output** and check the Spotify device in **Windows Settings > System > Sound > Volume mixer**. Assign Spotify to **Default** or to your usual device. For local files, follow [Local Radio](#local-radio).
 6. Open Jaxe, turn on **System > Mods**, and start story mode or free roam. Get into a vehicle, turn on its radio, and tune to **Spotify Radio** or **Local Radio** in the WKTT slot. Allow Spotify a few seconds to open. If the queue is empty, choose a track or playlist once in Spotify.
+
+| Setup field | Which folder to select |
+| --- | --- |
+| **Jaxe / LARP installation** | Your Jaxe launcher folder. Look for `jaxe.ini` and either `jaxe.exe` or a `bin` subfolder containing `jaxe.exe`. If you see `bin\jaxe.exe`, select the folder one level above `bin`. |
+| **Game folder** | Your GTA VI data folder. Select the folder that directly contains `data.rpf`. It can be on a different drive or in a different location from the Jaxe launcher. |
 
 To test the setup, switch to another station, return to the radio, and then exit the game with Spotify still open. The custom audio should go quiet when you switch away, and Windows should give Spotify back its usual output at exit. If the game started Spotify playback, the player should be paused afterward. This Spotify path was tested in-game on Jaxe **2026.12.12.2** on Windows 11 x64.
 
@@ -97,37 +102,35 @@ Close Jaxe, wait for the helpers and choose **Uninstall**. The installer verifie
 
 1. Close Jaxe. Extract the whole `JaxeSpotifyRadioCLI-v1.6.0.zip` to a folder you can write to.
 2. Open that folder in Explorer. Type `cmd` in its address bar and press Enter.
-3. Use the examples below with the folder where you installed Jaxe. Keep the quotes around paths with spaces. The ZIP includes the command runtime.
+3. In Explorer, open your **Jaxe launcher folder** using the table above. Click Explorer's address bar and copy the full folder path. In Command Prompt, replace `PASTE_YOUR_JAXE_LAUNCHER_FOLDER_HERE` below with that path. Keep the quotes around the entire assignment. The ZIP includes the command runtime.
 
 ```bat
+set "JAXE_LAUNCHER_FOLDER=PASTE_YOUR_JAXE_LAUNCHER_FOLDER_HERE"
 SpotifyRadio.cmd --help
-SpotifyRadio.cmd status "C:\Games\Grand Theft Auto VI\jaxe"
-SpotifyRadio.cmd install "C:\Games\Grand Theft Auto VI\jaxe"
-SpotifyRadio.cmd update "C:\Games\Grand Theft Auto VI\jaxe"
+SpotifyRadio.cmd status "%JAXE_LAUNCHER_FOLDER%"
 ```
 
-If setup cannot find the game data, add the folder containing `data.rpf` as the third argument.
+For a new installation, run `SpotifyRadio.cmd install "%JAXE_LAUNCHER_FOLDER%"`. To update or repair an existing installation, run `SpotifyRadio.cmd update "%JAXE_LAUNCHER_FOLDER%"`.
+
+If setup cannot find the game data on a new installation, copy the full path of the **GTA VI data folder** from Explorer. Replace `PASTE_YOUR_GTA_VI_DATA_FOLDER_HERE` below and rerun the install command with both folders.
 
 ```bat
-SpotifyRadio.cmd install "C:\Games\Grand Theft Auto VI\jaxe" "D:\Games\GTA VI\game"
+set "GTA_VI_DATA_FOLDER=PASTE_YOUR_GTA_VI_DATA_FOLDER_HERE"
+SpotifyRadio.cmd install "%JAXE_LAUNCHER_FOLDER%" "%GTA_VI_DATA_FOLDER%"
 ```
 
-Keep Jaxe closed while changing the source or output. Set `JAXE` to your Jaxe folder, then run the command for the option you want.
-
-```bat
-set "JAXE=C:\Games\Grand Theft Auto VI\jaxe"
-```
+Keep Jaxe closed while changing the source or output. Use the same Command Prompt window for the commands below. If you open a new window, set `JAXE_LAUNCHER_FOLDER` again.
 
 | What to do | Command |
 | --- | --- |
-| Select Local Radio | `SpotifyRadio.cmd source-local "%JAXE%"` |
-| Enable shuffle without a playlist | `SpotifyRadio.cmd shuffle-on "%JAXE%"` |
-| Return to filename order without a playlist | `SpotifyRadio.cmd shuffle-off "%JAXE%"` |
-| Switch back to Spotify | `SpotifyRadio.cmd source-spotify "%JAXE%"` |
-| Use Spotify's normal output | `SpotifyRadio.cmd output-direct "%JAXE%"` |
-| Return to automatic output selection | `SpotifyRadio.cmd output-auto "%JAXE%"` |
-| Export diagnostics | `SpotifyRadio.cmd diagnose "%JAXE%" > radio-diagnostics.json` |
-| Uninstall | `SpotifyRadio.cmd uninstall "%JAXE%"` |
+| Select Local Radio | `SpotifyRadio.cmd source-local "%JAXE_LAUNCHER_FOLDER%"` |
+| Enable shuffle without a playlist | `SpotifyRadio.cmd shuffle-on "%JAXE_LAUNCHER_FOLDER%"` |
+| Return to filename order without a playlist | `SpotifyRadio.cmd shuffle-off "%JAXE_LAUNCHER_FOLDER%"` |
+| Switch back to Spotify | `SpotifyRadio.cmd source-spotify "%JAXE_LAUNCHER_FOLDER%"` |
+| Use Spotify's normal output | `SpotifyRadio.cmd output-direct "%JAXE_LAUNCHER_FOLDER%"` |
+| Return to automatic output selection | `SpotifyRadio.cmd output-auto "%JAXE_LAUNCHER_FOLDER%"` |
+| Export diagnostics | `SpotifyRadio.cmd diagnose "%JAXE_LAUNCHER_FOLDER%" > radio-diagnostics.json` |
+| Uninstall | `SpotifyRadio.cmd uninstall "%JAXE_LAUNCHER_FOLDER%"` |
 
 The `status` command shows the active `mods` path. Open its **User Music** subfolder to add tracks, creating it first if necessary. Once installation is complete, start the game normally from Jaxe.
 
