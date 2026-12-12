@@ -8,13 +8,13 @@ export function runAudioCheck(packageRoot, mods, option) {
     });
 }
 
-function tail(file) {
+function readLog(file, fromStart = false) {
     let descriptor;
     try {
         descriptor = fs.openSync(file, 'r');
         const size = fs.fstatSync(descriptor).size;
         const buffer = Buffer.alloc(Math.min(size, 96 * 1024));
-        const read = fs.readSync(descriptor, buffer, 0, buffer.length, size - buffer.length);
+        const read = fs.readSync(descriptor, buffer, 0, buffer.length, fromStart ? 0 : size - buffer.length);
         return buffer.subarray(0, read).toString('utf8');
     } catch {
         return '';
@@ -31,9 +31,10 @@ export function diagnosticReport({snapshot, spatial, metadata, viceHook, loader,
     const input = [...spatial.matchAll(/^\[diag\] input_rms_dbfs=(-?[0-9]+\.[0-9]+) input_peak_dbfs=(-?[0-9]+\.[0-9]+) signal=(silent|low|normal)\r?$/gm)].at(-1);
     const loaderErrors = [...loader.matchAll(/SpotifyRadioTrial[^\r\n]{0,100}(?:Windows error|code[=: ]+)\s*([0-9]{1,5})(?![0-9])/gi)]
         .slice(-12).map(result => Number(result[1]));
+    const build = /\[RadioTrial\] Game build observed=(\d+) expected=(\d+)\./.exec(viceHook);
+    const waiting = /\[RadioTrial\] Registration waiting: registry=([01]) total=(\d+) expected=(\d+)\./.exec(viceHook);
     return {
-        format: 'spotify-radio-setup-diagnostics/1',
-        setup: '1.5.1',
+        format: 'spotify-radio-setup-diagnostics/2',
         managedInstallation: installed,
         viceHookPresent,
         audio: {
@@ -58,6 +59,19 @@ export function diagnosticReport({snapshot, spatial, metadata, viceHook, loader,
             lastSubmittedPackets: playback ? Number(playback[3]) : null,
         },
         bridge: {
+            pluginLoaded: /mod loaded mod_name=z?SpotifyRadioTrial\b|Mod z?SpotifyRadioTrial loaded\b/i.test(loader),
+            stationRegistered: viceHook.includes('[RadioTrial] Replaced WKTT at runtime'),
+            signatureRejected: viceHook.includes('[RadioTrial] Build/signature check failed'),
+            vehicleOrReceiverRejected: viceHook.includes('Camera, vehicle or receiver check failed'),
+            registrationRefused: viceHook.includes('[RadioTrial] Registration refused'),
+            registrationWaiting: waiting ? {registryReady: waiting[1] === '1', stations: Number(waiting[2]),
+                expectedStations: Number(waiting[3])} : null,
+            observedGameBuild: build ? Number(build[1]) : null,
+            expectedGameBuild: build ? Number(build[2]) : null,
+            audioHelperFailed: viceHook.includes('Could not launch spatial audio helper'),
+            localRadioReady: spatial.includes('Local Radio ready:'),
+            localRadioEmpty: spatial.includes('Local Radio: put MP3'),
+            localDecoderUnavailable: spatial.includes('Windows Media Foundation could not start'),
             connected: metadata.includes('Connected to Jaxe/LARP native radio station.') ||
                        metadata.includes('Connected to LARP native radio station.'),
             spotifyStarted: metadata.includes('Started Spotify Desktop for the selected station.'),
@@ -76,13 +90,25 @@ export function collectDiagnostics(packageRoot, root, mods, journal) {
     const snapshot = runAudioCheck(packageRoot, mods, '--inventory');
     const playLog = path.join(root, 'logs', 'play.log');
     const jaxeLog = path.join(root, 'logs', 'jaxe.log');
-    const loaderPath = fs.existsSync(playLog) ? playLog : jaxeLog;
+    const logFolder = path.join(root, 'logs');
+    const recent = fs.existsSync(logFolder) ? fs.readdirSync(logFolder)
+        .filter(name => /^run-\d{8}-\d{6}\.log\.err$/.test(name)).sort().at(-1) : null;
+    const loaderPath = recent ? path.join(logFolder, recent) : fs.existsSync(playLog) ? playLog : jaxeLog;
+    const stamp = recent?.match(/^run-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/);
+    const launchTime = stamp ? new Date(+stamp[1], +stamp[2] - 1, +stamp[3], +stamp[4], +stamp[5], +stamp[6]).getTime() : 0;
+    const modified = file => fs.statSync(file, {throwIfNoEntry: false})?.mtimeMs ?? 0;
+    const fromCurrentRun = file => modified(file) >= launchTime ? readLog(file) : '';
+    // Jaxe may load the root ViceHook first when Kerosene is enabled.
+    const viceLogs = [...new Set([mods, path.join(root, 'mods'), path.join(root, 'bin', 'mods')])]
+        .map(dir => path.join(dir, 'ViceHook.log'))
+        .map(file => ({file, modified: modified(file)}))
+        .sort((a, b) => b.modified - a.modified);
     return diagnosticReport({
         snapshot: snapshot.stdout ?? '',
-        spatial: tail(path.join(mods, 'SpotifySpatialAudio.log')),
-        metadata: tail(path.join(mods, 'SpotifyRadioDesktop.log')),
-        viceHook: tail(path.join(mods, 'ViceHook.log')),
-        loader: tail(loaderPath),
+        spatial: fromCurrentRun(path.join(mods, 'SpotifySpatialAudio.log')),
+        metadata: fromCurrentRun(path.join(mods, 'SpotifyRadioDesktop.log')),
+        viceHook: viceLogs[0].modified >= launchTime ? readLog(viceLogs[0].file, true) : '',
+        loader: readLog(loaderPath, true),
         installed: fs.existsSync(journal),
         viceHookPresent: fs.existsSync(path.join(mods, 'ViceHook.dll')),
     });

@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <random>
 #include <sstream>
 #include <vector>
 #include "../radio-trial/DesktopBridgeLayout.h"
@@ -106,7 +107,8 @@ std::vector<fs::path> scanFolder(const fs::path& folder) {
         std::error_code fileError;
         if (!fs::is_regular_file(entry->symlink_status(fileError)) || fileError) continue;
         const auto extension = entry->path().extension();
-        if (!_wcsicmp(extension.c_str(), L".mp3") || !_wcsicmp(extension.c_str(), L".wav"))
+        if (!_wcsicmp(extension.c_str(), L".mp3") || !_wcsicmp(extension.c_str(), L".wav") ||
+            !_wcsicmp(extension.c_str(), L".m4a") || !_wcsicmp(extension.c_str(), L".flac"))
             tracks.push_back(entry->path());
     }
     std::sort(tracks.begin(), tracks.end());
@@ -235,12 +237,19 @@ int play(DWORD pid, HANDLE game, SpatialBridge& spatial, const std::wstring& dir
     const auto folder = fs::path(directory) / L"User Music";
     auto library = scanFolder(folder);
     if (library.empty()) {
-        std::printf("Local Radio: put MP3 or WAV files in User Music beside SpotifyRadio.ini and restart Jaxe.\n");
+        std::printf("Local Radio: put MP3, WAV, M4A or FLAC files in User Music and restart Jaxe.\n");
         return 0;
     }
     auto tracks = readPlaylist(folder, library);
     bool usePlaylist = !tracks.empty();
-    if (!usePlaylist) tracks = std::move(library);
+    const auto settings = directory + L"SpotifyRadio.ini";
+    const bool shuffle = GetPrivateProfileIntW(L"Radio", L"Shuffle", 0, settings.c_str()) != 0;
+    std::mt19937 random(static_cast<std::mt19937::result_type>(GetTickCount64()) ^ pid);
+    const auto useLibrary = [&] {
+        tracks = std::move(library);
+        if (shuffle) std::shuffle(tracks.begin(), tracks.end(), random);
+    };
+    if (!usePlaylist) useLibrary();
     MediaFoundation media;
     if (!media.start()) {
         std::printf("Local Radio: Windows Media Foundation could not start.\n");
@@ -261,7 +270,7 @@ int play(DWORD pid, HANDLE game, SpatialBridge& spatial, const std::wstring& dir
     }
 
     std::printf("Local Radio ready: %zu file(s), %s.\n", tracks.size(),
-                usePlaylist ? "playlist order" : "filename order");
+                usePlaylist ? "playlist order" : shuffle ? "shuffle" : "filename order");
     InterlockedExchange(&spatial.transport, static_cast<LONG>(SpotifyTransport::Spatial));
     spotify_radio::SpatialProcessor processor(spotify_radio::SpatialSettings::load());
     size_t next = 0, submitted = 0, emptyTracks = 0;
@@ -289,8 +298,8 @@ int play(DWORD pid, HANDLE game, SpatialBridge& spatial, const std::wstring& dir
                     std::printf("Local Radio: none of the music files could be played.\n");
                     return 5;
                 }
-                std::printf("Local Radio: playlist could not play. Using filename order.\n");
-                tracks = std::move(library);
+                std::printf("Local Radio: playlist could not play. Using the entire music library.\n");
+                useLibrary();
                 usePlaylist = false;
                 emptyTracks = next = 0;
             }

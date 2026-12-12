@@ -17,9 +17,9 @@ using Microsoft.Win32;
 
 [assembly: AssemblyProduct("Spotify Radio Installer")]
 [assembly: AssemblyTitle("Spotify Radio Installer")]
-[assembly: AssemblyVersion("1.5.1.0")]
-[assembly: AssemblyFileVersion("1.5.1.0")]
-[assembly: AssemblyInformationalVersion("1.5.1")]
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]
+[assembly: AssemblyInformationalVersion("1.6.0")]
 
 sealed class Engine : IDisposable
 {
@@ -129,6 +129,9 @@ sealed class Layout
     public string source { get; set; }
     public bool installed { get; set; }
     public bool viceHook { get; set; }
+    public bool modsEnabled { get; set; }
+    public bool shuffle { get; set; }
+    public string spotifyOutput { get; set; }
 }
 
 sealed class Setup : Form
@@ -150,6 +153,7 @@ sealed class Setup : Form
         install = new Button(), update = new Button(), uninstall = new Button(),
         mixer = new Button(), confirm = new Button(), verify = new Button(), setupAudio = new Button(),
         diagnose = new Button(), useSpotify = new Button(), useLocal = new Button(), openMusic = new Button();
+    readonly CheckBox directOutput = new CheckBox(), shuffleMusic = new CheckBox();
     readonly ProgressBar progress = new ProgressBar();
     readonly LinkLabel legal = new LinkLabel();
     readonly System.Windows.Forms.Timer refresh = new System.Windows.Forms.Timer();
@@ -320,6 +324,13 @@ sealed class Setup : Form
 
         Add(body, Caption(sourceTitle, "", 11, Foreground), 27);
         Add(body, Row(useSpotify, useLocal, openMusic), 45);
+        foreach (var option in new[]{directOutput, shuffleMusic}) {
+            option.AutoSize = true;
+            option.Margin = new Padding(0, 4, 18, 2);
+        }
+        var options = Row(directOutput, shuffleMusic);
+        options.WrapContents = true;
+        Add(body, options, 35);
 
         var audio = Table(1);
         audio.Padding = new Padding(15, 7, 15, 8);
@@ -364,6 +375,8 @@ sealed class Setup : Form
         useSpotify.Click += async (sender, e) => await Operate("source-spotify");
         useLocal.Click += async (sender, e) => await Operate("source-local");
         openMusic.Click += (sender, e) => OpenMusicFolder();
+        directOutput.Click += async (sender, e) => await Operate(directOutput.Checked ? "output-direct" : "output-auto");
+        shuffleMusic.Click += async (sender, e) => await Operate(shuffleMusic.Checked ? "shuffle-on" : "shuffle-off");
         mixer.Click += (sender, e) => {
             try { Process.Start("ms-settings:apps-volume"); }
             catch (Exception error) { ShowError(error); }
@@ -376,7 +389,7 @@ sealed class Setup : Form
 
     void Translate()
     {
-        subtitle.Text = T("Jaxe Edition  ·  v1.5.1");
+        subtitle.Text = T("Jaxe Edition  ·  v1.6.0");
         rootLabel.Text = T("Jaxe / LARP installation");
         root.AccessibleName = rootLabel.Text;
         gameLabel.Text = T("Game folder  ·  auto-detected from jaxe.ini");
@@ -389,6 +402,8 @@ sealed class Setup : Form
         useSpotify.Text = T("Use Spotify");
         useLocal.Text = T("Use Local Radio");
         openMusic.Text = T("Open User Music folder");
+        directOutput.Text = T("Use Spotify's normal output");
+        shuffleMusic.Text = T("Shuffle Local Radio");
         audioTitle.Text = T("Spotify audio");
         audioGuide.Text = T("Tune to Spotify Radio to open Spotify and resume playback. A silent alternate output enables spatial audio.");
         setupAudio.Text = T("Set up audio");
@@ -411,15 +426,22 @@ sealed class Setup : Form
         bool ready = !busy && layout != null;
         install.Enabled = ready && !layout.installed;
         update.Enabled = ready && layout.installed;
-        uninstall.Enabled = confirm.Enabled = verify.Enabled = ready && layout.installed;
+        uninstall.Enabled = ready && layout.installed;
         openMusic.Enabled = ready && layout.installed;
         bool local = layout != null && Same(layout.source, "Local");
+        bool forcedDirect = layout != null && Same(layout.spotifyOutput, "Direct");
         useSpotify.Enabled = openMusic.Enabled && local;
         useLocal.Enabled = openMusic.Enabled && !local;
+        directOutput.Enabled = openMusic.Enabled && !local;
+        shuffleMusic.Enabled = openMusic.Enabled && local;
+        directOutput.Checked = forcedDirect;
+        shuffleMusic.Checked = layout != null && layout.shuffle;
         sourceTitle.Text = layout != null && layout.installed
             ? String.Format(T("Music source: {0}"), local ? "Local Radio" : "Spotify")
             : T("Music source");
-        setupAudio.Enabled = diagnose.Enabled = ready;
+        setupAudio.Enabled = ready && !local && !forcedDirect;
+        confirm.Enabled = verify.Enabled = openMusic.Enabled && !local && !forcedDirect;
+        diagnose.Enabled = ready;
         foreach (var button in new[]{install, update}) {
             button.BackColor = button.Enabled ? Green : Card;
             button.ForeColor = button.Enabled ? Background : Muted;
@@ -637,7 +659,7 @@ sealed class Setup : Form
         root.Text = layout.root;
         if (layout.installed || !manualGame) game.Text = layout.game ?? "";
         changing = false;
-        if (report) status.Text = layout.viceHook
+        if (report) status.Text = !layout.modsEnabled && layout.installed ? T("Enable Mods in Jaxe to load the radio.") : layout.viceHook
             ? T("Installation detected.")
             : T("ViceHook will be installed");
     }
@@ -673,6 +695,12 @@ sealed class Setup : Form
                 case "source-local":
                 case "source-spotify":
                     status.Text = T("Music source saved. Open Jaxe to use it.");
+                    break;
+                case "output-direct":
+                case "output-auto":
+                case "shuffle-on":
+                case "shuffle-off":
+                    status.Text = T("Setting saved. Open Jaxe to use it.");
                     break;
                 default:
                     RememberPreview(result);

@@ -1,7 +1,7 @@
 {
   "en": {
     "Wait for the current operation to finish.": "Wait for the current operation to finish.",
-    "Jaxe Edition  ·  v1.5.1": "Jaxe Edition  ·  v1.5.1",
+    "Jaxe Edition  ·  v1.6.0": "Jaxe Edition  ·  v1.6.0",
     "Jaxe / LARP installation": "Jaxe / LARP installation",
     "Game folder  ·  auto-detected from jaxe.ini": "Game folder  ·  auto-detected from jaxe.ini",
     "Browse…": "Browse…",
@@ -82,11 +82,15 @@
     "Open User Music folder": "Open User Music folder",
     "Music source: {0}": "Music source: {0}",
     "Music source": "Music source",
-    "Music source saved. Open Jaxe to use it.": "Music source saved. Open Jaxe to use it."
+    "Music source saved. Open Jaxe to use it.": "Music source saved. Open Jaxe to use it.",
+    "Use Spotify's normal output": "Use Spotify's normal output",
+    "Shuffle Local Radio": "Shuffle Local Radio",
+    "Enable Mods in Jaxe to load the radio.": "Enable Mods in Jaxe to load the radio.",
+    "Setting saved. Open Jaxe to use it.": "Setting saved. Open Jaxe to use it."
   },
   "es": {
     "Wait for the current operation to finish.": "Espera a que termine la operación en curso.",
-    "Jaxe Edition  ·  v1.5.1": "Edición Jaxe  ·  v1.5.1",
+    "Jaxe Edition  ·  v1.6.0": "Edición Jaxe  ·  v1.6.0",
     "Jaxe / LARP installation": "Instalación de Jaxe / LARP",
     "Game folder  ·  auto-detected from jaxe.ini": "Carpeta del juego  ·  detectada desde jaxe.ini",
     "Browse…": "Examinar…",
@@ -167,11 +171,15 @@
     "Open User Music folder": "Abrir carpeta User Music",
     "Music source: {0}": "Fuente de música: {0}",
     "Music source": "Fuente de música",
-    "Music source saved. Open Jaxe to use it.": "Fuente guardada. Abre Jaxe para usarla."
+    "Music source saved. Open Jaxe to use it.": "Fuente guardada. Abre Jaxe para usarla.",
+    "Use Spotify's normal output": "Usar la salida normal de Spotify",
+    "Shuffle Local Radio": "Mezclar la radio local",
+    "Enable Mods in Jaxe to load the radio.": "Activa Mods en Jaxe para cargar la radio.",
+    "Setting saved. Open Jaxe to use it.": "Ajuste guardado. Abre Jaxe para aplicarlo."
   },
   "pt": {
     "Wait for the current operation to finish.": "Aguarde a operação atual terminar.",
-    "Jaxe Edition  ·  v1.5.1": "Edição Jaxe  ·  v1.5.1",
+    "Jaxe Edition  ·  v1.6.0": "Edição Jaxe  ·  v1.6.0",
     "Jaxe / LARP installation": "Pasta do Jaxe / LARP",
     "Game folder  ·  auto-detected from jaxe.ini": "Pasta do GTA VI  ·  detectada via jaxe.ini",
     "Browse…": "Procurar…",
@@ -252,11 +260,15 @@
     "Open User Music folder": "Abrir pasta User Music",
     "Music source: {0}": "Fonte de música: {0}",
     "Music source": "Fonte de música",
-    "Music source saved. Open Jaxe to use it.": "Fonte salva. Abra o Jaxe para usá-la."
+    "Music source saved. Open Jaxe to use it.": "Fonte salva. Abra o Jaxe para usá-la.",
+    "Use Spotify's normal output": "Usar a saída normal do Spotify",
+    "Shuffle Local Radio": "Embaralhar a rádio local",
+    "Enable Mods in Jaxe to load the radio.": "Ative Mods no Jaxe para carregar a rádio.",
+    "Setting saved. Open Jaxe to use it.": "Configuração salva. Abra o Jaxe para aplicá-la."
   },
   "fr": {
     "Wait for the current operation to finish.": "Attendez la fin de l’opération.",
-    "Jaxe Edition  ·  v1.5.1": "Édition Jaxe · v1.5.1",
+    "Jaxe Edition  ·  v1.6.0": "Édition Jaxe · v1.6.0",
     "Jaxe / LARP installation": "Installation Jaxe / LARP",
     "Game folder  ·  auto-detected from jaxe.ini": "Dossier du jeu · détecté via jaxe.ini",
     "Browse…": "Parcourir…",
@@ -337,11 +349,15 @@
     "Open User Music folder": "Ouvrir le dossier User Music",
     "Music source: {0}": "Source musicale : {0}",
     "Music source": "Source musicale",
-    "Music source saved. Open Jaxe to use it.": "Source enregistrée. Ouvrez Jaxe pour l’utiliser."
+    "Music source saved. Open Jaxe to use it.": "Source enregistrée. Ouvrez Jaxe pour l’utiliser.",
+    "Use Spotify's normal output": "Utiliser la sortie habituelle de Spotify",
+    "Shuffle Local Radio": "Mélanger la radio locale",
+    "Enable Mods in Jaxe to load the radio.": "Activez les mods dans Jaxe pour charger la radio.",
+    "Setting saved. Open Jaxe to use it.": "Réglage enregistré. Ouvrez Jaxe pour l’appliquer."
   },
   "de": {
     "Wait for the current operation to finish.": "Warten Sie, bis der Vorgang abgeschlossen ist.",
-    "Jaxe Edition  ·  v1.5.1": "Jaxe-Edition · v1.5.1",
+    "Jaxe Edition  ·  v1.6.0": "Jaxe-Edition · v1.6.0",
     "Jaxe / LARP installation": "Jaxe-/LARP-Installation",
     "Game folder  ·  auto-detected from jaxe.ini": "Spielordner · aus jaxe.ini erkannt",
     "Browse…": "Durchsuchen…",
@@ -422,11 +438,15 @@
     "Open User Music folder": "Ordner User Music öffnen",
     "Music source: {0}": "Musikquelle: {0}",
     "Music source": "Musikquelle",
-    "Music source saved. Open Jaxe to use it.": "Musikquelle gespeichert. Starte Jaxe, um sie zu verwenden."
+    "Music source saved. Open Jaxe to use it.": "Musikquelle gespeichert. Starte Jaxe, um sie zu verwenden.",
+    "Use Spotify's normal output": "Normale Spotify-Ausgabe verwenden",
+    "Shuffle Local Radio": "Lokales Radio mischen",
+    "Enable Mods in Jaxe to load the radio.": "Aktiviere Mods in Jaxe, um das Radio zu laden.",
+    "Setting saved. Open Jaxe to use it.": "Gespeichert. Starte Jaxe, um die Einstellung zu übernehmen."
   },
   "ru": {
     "Wait for the current operation to finish.": "Дождитесь завершения операции.",
-    "Jaxe Edition  ·  v1.5.1": "Издание для Jaxe · v1.5.1",
+    "Jaxe Edition  ·  v1.6.0": "Издание для Jaxe · v1.6.0",
     "Jaxe / LARP installation": "Установка Jaxe / LARP",
     "Game folder  ·  auto-detected from jaxe.ini": "Папка игры · определяется по jaxe.ini",
     "Browse…": "Обзор…",
@@ -507,11 +527,15 @@
     "Open User Music folder": "Открыть папку User Music",
     "Music source: {0}": "Источник музыки: {0}",
     "Music source": "Источник музыки",
-    "Music source saved. Open Jaxe to use it.": "Источник сохранён. Запустите Jaxe, чтобы его использовать."
+    "Music source saved. Open Jaxe to use it.": "Источник сохранён. Запустите Jaxe, чтобы его использовать.",
+    "Use Spotify's normal output": "Использовать обычный выход Spotify",
+    "Shuffle Local Radio": "Перемешивать местные треки",
+    "Enable Mods in Jaxe to load the radio.": "Включите моды в Jaxe, чтобы загрузить радио.",
+    "Setting saved. Open Jaxe to use it.": "Настройка сохранена. Запустите Jaxe, чтобы применить её."
   },
   "tr": {
     "Wait for the current operation to finish.": "Geçerli işlem bitene kadar bekleyin.",
-    "Jaxe Edition  ·  v1.5.1": "Jaxe Sürümü · v1.5.1",
+    "Jaxe Edition  ·  v1.6.0": "Jaxe Sürümü · v1.6.0",
     "Jaxe / LARP installation": "Jaxe / LARP kurulumu",
     "Game folder  ·  auto-detected from jaxe.ini": "Oyun klasörü · jaxe.ini üzerinden algılandı",
     "Browse…": "Gözat…",
@@ -592,11 +616,15 @@
     "Open User Music folder": "User Music klasörünü aç",
     "Music source: {0}": "Müzik kaynağı: {0}",
     "Music source": "Müzik kaynağı",
-    "Music source saved. Open Jaxe to use it.": "Müzik kaynağı kaydedildi. Kullanmak için Jaxe’i açın."
+    "Music source saved. Open Jaxe to use it.": "Müzik kaynağı kaydedildi. Kullanmak için Jaxe’i açın.",
+    "Use Spotify's normal output": "Spotify’ın normal çıkışını kullan",
+    "Shuffle Local Radio": "Yerel radyoyu karıştır",
+    "Enable Mods in Jaxe to load the radio.": "Radyoyu yüklemek için Jaxe’te modları açın.",
+    "Setting saved. Open Jaxe to use it.": "Ayar kaydedildi. Uygulamak için Jaxe’i açın."
   },
   "zh-Hans": {
     "Wait for the current operation to finish.": "请等待当前操作完成。",
-    "Jaxe Edition  ·  v1.5.1": "Jaxe 版 · v1.5.1",
+    "Jaxe Edition  ·  v1.6.0": "Jaxe 版 · v1.6.0",
     "Jaxe / LARP installation": "Jaxe / LARP 安装位置",
     "Game folder  ·  auto-detected from jaxe.ini": "游戏文件夹 · 从 jaxe.ini 自动识别",
     "Browse…": "浏览…",
@@ -677,11 +705,15 @@
     "Open User Music folder": "打开 User Music 文件夹",
     "Music source: {0}": "音乐来源：{0}",
     "Music source": "音乐来源",
-    "Music source saved. Open Jaxe to use it.": "音乐来源已保存。启动 Jaxe 即可使用。"
+    "Music source saved. Open Jaxe to use it.": "音乐来源已保存。启动 Jaxe 即可使用。",
+    "Use Spotify's normal output": "使用 Spotify 的常用输出",
+    "Shuffle Local Radio": "随机播放本地电台",
+    "Enable Mods in Jaxe to load the radio.": "在 Jaxe 中启用模组以加载电台。",
+    "Setting saved. Open Jaxe to use it.": "设置已保存。打开 Jaxe 即可应用。"
   },
   "zh-Hant": {
     "Wait for the current operation to finish.": "請等待目前的作業完成。",
-    "Jaxe Edition  ·  v1.5.1": "Jaxe 版 · v1.5.1",
+    "Jaxe Edition  ·  v1.6.0": "Jaxe 版 · v1.6.0",
     "Jaxe / LARP installation": "Jaxe / LARP 安裝位置",
     "Game folder  ·  auto-detected from jaxe.ini": "遊戲資料夾 · 從 jaxe.ini 自動偵測",
     "Browse…": "瀏覽…",
@@ -762,11 +794,15 @@
     "Open User Music folder": "開啟 User Music 資料夾",
     "Music source: {0}": "音樂來源：{0}",
     "Music source": "音樂來源",
-    "Music source saved. Open Jaxe to use it.": "音樂來源已儲存。啟動 Jaxe 即可使用。"
+    "Music source saved. Open Jaxe to use it.": "音樂來源已儲存。啟動 Jaxe 即可使用。",
+    "Use Spotify's normal output": "使用 Spotify 的常用輸出",
+    "Shuffle Local Radio": "隨機播放本機電台",
+    "Enable Mods in Jaxe to load the radio.": "在 Jaxe 中啟用模組以載入電台。",
+    "Setting saved. Open Jaxe to use it.": "設定已儲存。開啟 Jaxe 即可套用。"
   },
   "ja": {
     "Wait for the current operation to finish.": "現在の処理が終わるまでお待ちください。",
-    "Jaxe Edition  ·  v1.5.1": "Jaxe 版 · v1.5.1",
+    "Jaxe Edition  ·  v1.6.0": "Jaxe 版 · v1.6.0",
     "Jaxe / LARP installation": "Jaxe / LARP のインストール先",
     "Game folder  ·  auto-detected from jaxe.ini": "ゲームフォルダー · jaxe.ini から検出",
     "Browse…": "参照…",
@@ -847,11 +883,15 @@
     "Open User Music folder": "User Music フォルダーを開く",
     "Music source: {0}": "音楽ソース: {0}",
     "Music source": "音楽ソース",
-    "Music source saved. Open Jaxe to use it.": "音楽ソースを保存しました。Jaxe を起動すると使えます。"
+    "Music source saved. Open Jaxe to use it.": "音楽ソースを保存しました。Jaxe を起動すると使えます。",
+    "Use Spotify's normal output": "Spotify の通常の出力を使用",
+    "Shuffle Local Radio": "ローカルラジオをシャッフル",
+    "Enable Mods in Jaxe to load the radio.": "ラジオを読み込むには Jaxe で Mods を有効にしてください。",
+    "Setting saved. Open Jaxe to use it.": "設定を保存しました。Jaxe を起動すると反映されます。"
   },
   "ko": {
     "Wait for the current operation to finish.": "현재 작업이 끝날 때까지 기다려 주세요.",
-    "Jaxe Edition  ·  v1.5.1": "Jaxe 에디션 · v1.5.1",
+    "Jaxe Edition  ·  v1.6.0": "Jaxe 에디션 · v1.6.0",
     "Jaxe / LARP installation": "Jaxe / LARP 설치 위치",
     "Game folder  ·  auto-detected from jaxe.ini": "게임 폴더 · jaxe.ini에서 검색",
     "Browse…": "찾아보기…",
@@ -932,6 +972,10 @@
     "Open User Music folder": "User Music 폴더 열기",
     "Music source: {0}": "음악 소스: {0}",
     "Music source": "음악 소스",
-    "Music source saved. Open Jaxe to use it.": "음악 소스를 저장했습니다. Jaxe를 실행하여 사용하세요."
+    "Music source saved. Open Jaxe to use it.": "음악 소스를 저장했습니다. Jaxe를 실행하여 사용하세요.",
+    "Use Spotify's normal output": "Spotify 기본 출력 사용",
+    "Shuffle Local Radio": "로컬 라디오 무작위 재생",
+    "Enable Mods in Jaxe to load the radio.": "Jaxe에서 모드를 켜면 라디오를 불러옵니다.",
+    "Setting saved. Open Jaxe to use it.": "설정을 저장했습니다. Jaxe를 열어 적용하세요."
   }
 }

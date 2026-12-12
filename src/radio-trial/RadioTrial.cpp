@@ -343,6 +343,10 @@ SpatialBridge* startSpatial(bool playLocalMusic) {
 void trial() {
     const auto base = reinterpret_cast<uintptr_t>(getGameBase());
     if (!supported(base)) {
+        char details[120]{};
+        std::snprintf(details, sizeof(details), "[RadioTrial] Game build observed=%u expected=%u.",
+                      getGameVersion(), xboxBuild);
+        logLine(details);
         logLine("[RadioTrial] Build/signature check failed. Registry unchanged.");
         return;
     }
@@ -358,11 +362,6 @@ void trial() {
     }
     const bool playLocalMusic = _wcsicmp(source, L"Local") == 0;
     metadata_preview::stationLabel = playLocalMusic ? "Local Radio" : "Spotify Radio";
-    auto* spatial = startSpatial(playLocalMusic);
-    if (!spatial) {
-        logLine("[RadioSpatial] Could not launch spatial audio helper.");
-        return;
-    }
     vehicle_position::Emitter emitter;
     constexpr uint8_t cameraFrameSignature[]{
         0xc5,0xf9,0x6f,0x15,0xd8,0x11,0xe2,0x04,0xc5,0xfc,0x10,0x05,0xb0,0x11,0xe2,0x04,
@@ -397,17 +396,26 @@ void trial() {
                                                : "[RadioSpatial] A dialogue or cinematic signal is unavailable.");
 
     logLine("[RadioTrial] Armed. Waiting for the original registry and no active station.");
+    const auto armedAt = GetTickCount64();
+    bool waitReported = false;
     for (;;) {
         uintptr_t manager = 0;
         uint32_t total = 0;
-        if (read(base + managerGlobal, manager) && manager &&
-            read(manager + tableCountOffset, total) && total == stockCount &&
-            call(countNative) == stockUnlocked && call(indexNative) == noStation) {
+        const bool registry = read(base + managerGlobal, manager) && manager &&
+                              read(manager + tableCountOffset, total);
+        if (registry && total == stockCount && call(countNative) == stockUnlocked && call(indexNative) == noStation) {
             if (selectedName(spotifyIndex) != spotifyKey || !replaceWktt(base, manager)) {
                 logLine("[RadioTrial] Registration refused; no entry published.");
                 return;
             }
             break;
+        }
+        if (!waitReported && GetTickCount64() - armedAt >= 90000) {
+            char details[160]{};
+            std::snprintf(details, sizeof(details), "[RadioTrial] Registration waiting: registry=%u total=%u expected=%u.",
+                          registry ? 1u : 0u, total, stockCount);
+            logLine(details);
+            waitReported = true;
         }
         scriptWait(250);
     }
@@ -416,6 +424,11 @@ void trial() {
     std::snprintf(message, sizeof(message), "[RadioTrial] Replaced WKTT at runtime (0x%08x), index %u, native unlocked=%u.",
                   spotifyKey, spotifyIndex, call(countNative));
     logLine(message);
+    auto* spatial = startSpatial(playLocalMusic);
+    if (!spatial) {
+        logLine("[RadioSpatial] Could not launch spatial audio helper.");
+        return;
+    }
     if (!metadata_preview::install(base)) {
         logLine("[SpotifyMetadataPreview] Native UI verification failed.");
     } else if (!metadata_preview::installUiPass(base)) {

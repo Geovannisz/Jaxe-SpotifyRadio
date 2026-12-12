@@ -619,10 +619,18 @@ int main(int argc, char** argv) {
         }
     } else if (game && spatial) {
         AudioRouting routing(ini.c_str());
+        wchar_t playback[16]{};
+        GetPrivateProfileStringW(L"AudioRouting", L"Playback", L"Auto", playback, ARRAYSIZE(playback), ini.c_str());
+        const bool preferDirect = _wcsicmp(playback, L"Direct") == 0;
         int previousStatus = 0;
         RouteAttempt attempt;
         while (WaitForSingleObject(game, 0) == WAIT_TIMEOUT) {
-            if (!attempt.direct) checkSpotifyRoute(routing, spatial, game, previousStatus, attempt);
+            if (!attempt.direct && preferDirect && routing.restore()) {
+                InterlockedExchange(&spatial->transport, static_cast<LONG>(SpotifyTransport::Direct));
+                attempt.direct = true;
+                std::printf("Direct Spotify playback: selected in Spotify Radio setup.\n");
+            }
+            if (!attempt.direct && !preferDirect) checkSpotifyRoute(routing, spatial, game, previousStatus, attempt);
             if (WaitForSingleObject(game, 1500) != WAIT_TIMEOUT) break;
         }
         if (routing.hasPendingRestore()) {

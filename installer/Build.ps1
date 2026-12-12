@@ -20,6 +20,8 @@ $null = New-Item -ItemType Directory -Path "$engineDir/mods","$engineDir/assets"
 
 try {
     Copy-Item -LiteralPath $Node -Destination "$payload/node.exe"
+    Copy-Item -LiteralPath "$RepoRoot/SpotifyRadio.cmd" -Destination "$payload/SpotifyRadio.cmd"
+    Copy-Item -LiteralPath "$RepoRoot/README.md" -Destination "$payload/README.md"
     if (Test-Path -LiteralPath "$PSScriptRoot/third-party/NODE-LICENSE.txt") {
         Copy-Item -LiteralPath "$PSScriptRoot/third-party/NODE-LICENSE.txt" -Destination "$payload/NODE-LICENSE.txt"
     } else {
@@ -81,6 +83,10 @@ try {
     }
     Write-Host "Built: $exe"
     certutil -hashfile $exe SHA256
+    $cli = Join-Path $PSScriptRoot 'dist/JaxeSpotifyRadioCLI-v1.6.0.zip'
+    Copy-Item -LiteralPath $zip -Destination $cli -Force
+    Write-Host "Built: $cli"
+    certutil -hashfile $cli SHA256
 } finally {
     Remove-Item -LiteralPath $build -Recurse -Force -ErrorAction SilentlyContinue
 }

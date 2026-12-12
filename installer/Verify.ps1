@@ -55,11 +55,22 @@ try {
             throw 'Fresh installation did not install the verified loader.'
         }
         $patch = $paths | ForEach-Object { Digest (Join-Path $game $_) }
+        $music = "$mods/User Music"
+        $null = New-Item -ItemType Directory -Path $music
+        Set-Content -LiteralPath "$music/audio.wav" -Value 'File fixture'
+        Set-Content -LiteralPath "$music/playlist.m3u8" -Value 'audio.wav'
+        $playlist = Digest "$music/playlist.m3u8"
         Add-Content -LiteralPath "$mods/SpotifyRadio.ini" -Value '# fixture user setting'
         $ini = Digest "$mods/SpotifyRadio.ini"
         if ($kind -eq 'root') {
             Copy-Item -LiteralPath $fixtureExe -Destination "$root/bin/jaxe.exe"
             $mods = "$root/bin/mods"
+        } else {
+            foreach ($name in $paths) {
+                $resource = Join-Path $game $name
+                Copy-Item -LiteralPath "$resource.spotify-radio-original" -Destination $resource -Force
+            }
+            Remove-Item -LiteralPath "$game/data/ttdb/ui/ttdb_ui.ttpf.spotify-radio-original"
         }
         RunEngine 'update' $root $null
         $status = RunEngine 'status' $root $null | ConvertFrom-Json
@@ -70,6 +81,10 @@ try {
         if ((Digest "$mods/SpotifyRadio.ini") -ne $ini -or (Digest "$mods/ViceHook.dll") -ne $loader -or
             (Compare-Object $patch ($paths | ForEach-Object { Digest (Join-Path $game $_) }))) {
             throw 'Update changed configuration or resources.'
+        }
+        if (!(Test-Path -LiteralPath "$mods/User Music/audio.wav") -or
+            (Digest "$mods/User Music/playlist.m3u8") -ne $playlist) {
+            throw 'Update did not preserve the library and playlist.'
         }
         $iniFile = "$mods/SpotifyRadio.ini"
         $beforeSource = [IO.File]::ReadAllText($iniFile)
@@ -94,6 +109,12 @@ try {
         if ($spotify.source -ne 'Spotify' -or ($kind -eq 'bin' -and (Digest $iniFile) -ne $originalSource)) {
             throw 'Changing the source back did not preserve the other settings or the INI encoding.'
         }
+        RunEngine 'output-direct' $root $null
+        RunEngine 'shuffle-on' $root $null
+        $options = RunEngine 'status' $root $null | ConvertFrom-Json
+        if ($options.spotifyOutput -ne 'Direct' -or !$options.shuffle) { throw 'CLI options were not saved.' }
+        RunEngine 'output-auto' $root $null
+        RunEngine 'shuffle-off' $root $null
         $ini = Digest $iniFile
         if ($kind -eq 'bin') {
             $fake = Start-Process -FilePath $fixtureExe -WindowStyle Hidden -PassThru
@@ -115,11 +136,27 @@ try {
                 if (!$fake.HasExited) { Stop-Process -Id $fake.Id }
             }
         }
+        if ($kind -eq 'bin') {
+            $gameUi = "$game/data/ttdb/ui/ttdb_ui.ttpf"
+            $savedUi = [IO.File]::ReadAllBytes($gameUi)
+            [IO.File]::AppendAllText($gameUi, 'Third party change')
+            $otherUi = Digest $gameUi
+            foreach ($operation in 'update','uninstall') {
+                $blocked = $false
+                try { RunEngine $operation $root $null } catch {
+                    if ($_.Exception.Message -notmatch 'Unsupported or modified game resource') { throw }
+                    $blocked = $true
+                }
+                if (!$blocked -or (Digest $gameUi) -ne $otherUi) { throw "$operation modified an unknown resource." }
+            }
+            [IO.File]::WriteAllBytes($gameUi, $savedUi)
+        }
         Remove-Item -LiteralPath "$mods/ViceHook.dll"
         RunEngine 'uninstall' $root $null
         if ((Compare-Object $original ($paths | ForEach-Object { Digest (Join-Path $game $_) })) -or
             (Digest "$originalMods/OtherMod.asi") -ne $other -or
-            @(Get-ChildItem $mods -Name | Where-Object { $_ -ne 'OtherMod.asi' }).Count) {
+            !(Test-Path -LiteralPath "$mods/User Music/audio.wav") -or
+            @(Get-ChildItem $mods -Name | Where-Object { $_ -notin 'OtherMod.asi','User Music' }).Count) {
             throw 'Uninstall did not preserve the independent mod and original resources.'
         }
         Write-Host "Verified $kind layout."
